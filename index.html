@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>科學中藥線上訂貨系統（20270101價格表版｜雲端同步版）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0 0 90px 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: #f4f6f5; color: #1f2937; }
+    .hidden { display: none !important; }
+    .login-bg { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: linear-gradient(180deg, #14532d 0%, #166534 100%); position: relative; }
+    .admin-top-btn { position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .card { background: #fff; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); padding: 16px; }
+    .login-card { width: 100%; max-width: 420px; padding: 24px; border-radius: 18px; background: #fff; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+    .badge-green { display: inline-block; background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
+    .badge-blue { display: inline-block; background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .badge-amber { display: inline-block; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .field-label { display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px; }
+    .input { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 12px; font-size: 14px; background: #fff; }
+    .input-sm { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+    .btn { border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-green { background: #15803d; color: #fff; }
+    .btn-green:hover { background: #166534; }
+    .btn-line { background: #06c755; color: #fff; }
+    .btn-gray { background: #e5e7eb; color: #1f2937; }
+    .btn-dark { background: #1f2937; color: #fff; }
+    .btn-red { background: #fee2e2; color: #b91c1c; }
+    .btn-amber { background: #fef3c7; color: #92400e; }
+    .err-text { color: #dc2626; font-size: 12px; font-weight: 700; margin: 6px 0 0; }
+    header.app-header { position: sticky; top: 0; z-index: 30; background: #166534; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+    .header-inner { max-width: 768px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .nav-bar { max-width: 100%; background: #fff; color: #4b5563; display: flex; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+    .nav-btn { flex: 1; padding: 10px 6px; background: none; border: none; border-bottom: 3px solid transparent; color: #4b5563; cursor: pointer; font-size: 13px; }
+    .nav-btn.tab-active { border-bottom-color: #15803d; color: #15803d; font-weight: 700; }
+    main { max-width: 768px; margin: 0 auto; padding: 14px; }
+    .stack > * + * { margin-top: 10px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cat-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .cat-btn { border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; background: #f3f4f6; color: #374151; }
+    .cat-btn.active { background: #15803d; color: #fff; }
+    .item-card { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); border: 1px solid transparent; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .item-card.selected { border-color: #22c55e; background: #f0fdf4; }
+    .qty-box { display: flex; align-items: center; gap: 6px; }
+    .qty-btn { width: 30px; height: 30px; border-radius: 8px; border: none; font-weight: 700; font-size: 16px; cursor: pointer; }
+    .qty-input { width: 46px; text-align: center; border: 1px solid #d1d5db; border-radius: 8px; padding: 4px; font-size: 13px; font-weight: 700; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .float-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e5e7eb; padding: 10px 16px; z-index: 20; box-shadow: 0 -4px 12px rgba(0,0,0,0.08); }
+    .float-inner { max-width: 768px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .modal-box { background: #fff; width: 100%; max-width: 780px; max-height: 90vh; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+    .modal-head { background: #111827; color: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+    .modal-foot { background: #f9fafb; border-top: 1px solid #e5e7eb; padding: 10px 16px; display: flex; justify-content: flex-end; gap: 8px; }
+    .preview-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; font-size: 12px; white-space: pre-wrap; max-height: 200px; overflow-y: auto; }
+    .notice-box { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 8px 12px; font-size: 12px; }
+    .admin-tabs { display: flex; gap: 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+    .admin-tab-btn { border: 1px solid #d1d5db; background: #f9fafb; color: #374151; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .admin-tab-btn.active { background: #14532d; color: #fff; border-color: #14532d; }
+  </style>
+</head>
+<body>
+
+  <div id="login-screen" class="login-bg">
+    <button type="button" onclick="openAdminModal()" class="admin-top-btn">⚙️ 管理者帳號與雲端設定</button>
+
+    <div class="login-card">
+      <div style="text-align:center; margin-bottom:16px;">
+        <span class="badge-green">20270101 價格表（504項｜不顯示價格）</span>
+        <div style="margin-top:6px;"><span id="login-sync-badge" class="badge-amber">檢查儲存模式中...</span></div>
+        <h1 style="margin:8px 0 4px; font-size:20px; font-weight:700;">科學中藥線上訂貨系統</h1>
+        <p style="margin:0; font-size:12px; color:#6b7280;">請使用管理者設定之客戶帳號登入；每位客戶僅能檢視自己的訂單紀錄</p>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="stack">
+        <div>
+          <label class="field-label">客戶 / 診所帳號 <span style="color:#ef4444;">*</span></label>
+          <input id="login-customer-input" type="text" required placeholder="請輸入管理者已設定的客戶名稱" class="input" />
+        </div>
+        <div>
+          <label class="field-label">客戶登入密碼 <span style="color:#ef4444;">*</span></label>
+          <input id="login-pin-input" type="password" required minlength="4" placeholder="請輸入 4 位以上密碼" class="input" />
+          <p style="margin:4px 0 0; font-size:11px; color:#9ca3af;">※ 客戶帳號由管理者建立與管理；若尚無帳號請聯繫管理者設定。</p>
+        </div>
+        <p id="login-error" class="err-text hidden"></p>
+        <button id="login-submit-btn" type="submit" class="btn btn-green" style="width:100%;">登入並進入訂貨系統</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <div style="font-weight:700; font-size:15px;">管理者帳號、雲端資料庫與傳送設定</div>
+          <div style="font-size:12px; color:#d1d5db;">支援 Google Apps Script 跨裝置同步，或本機儲存模式</div>
+        </div>
+        <button type="button" onclick="closeAdminModal()" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+
+      <div class="modal-body stack">
+        <div id="admin-auth-panel" class="card" style="background:#f9fafb; border:1px solid #e5e7eb;">
+          <p style="margin:0 0 8px; font-size:12px; font-weight:700;">請輸入管理者密碼以管理客戶帳號（預設密碼：<code style="background:#e5e7eb; padding:2px 6px; border-radius:4px;">admin1234</code>，可於下方變更）</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="admin-pass-input" type="password" placeholder="請輸入管理者密碼" class="input input-sm" style="flex:1; min-width:180px;" />
+            <button type="button" onclick="verifyAdminPass()" class="btn btn-green btn-sm">驗證進入</button>
+          </div>
+          <p id="admin-auth-error" class="err-text hidden"></p>
+        </div>
+
+        <div id="admin-manage-panel" class="hidden stack">
+          <div class="admin-tabs">
+            <button id="admin-tab-btn-accounts" type="button" onclick="switchAdminTab('accounts')" class="admin-tab-btn active">👥 客戶帳號與系統設定</button>
+            <button id="admin-tab-btn-orders" type="button" onclick="switchAdminTab('orders')" class="admin-tab-btn">📦 所有客戶訂單查詢</button>
+          </div>
+
+          <div id="admin-tab-accounts" class="stack">
+            <div class="card" style="background:#eff6ff; border:1px solid #bfdbfe;">
+              <div class="row-between" style="margin-bottom:4px;">
+                <div style="font-weight:700; font-size:13px; color:#1e3a8a;">跨裝置雲端同步設定（Google Apps Script Web App 網址）</div>
+                <span id="admin-cloud-status" class="badge-amber">未設定</span>
+              </div>
+              <p style="margin:0 0 8px; font-size:12px; color:#4b5563;">填入已部署的 Google Apps Script 網址後，新增的客戶帳號與訂單會即時寫入 Google 試算表，讓不同電腦與手機共用同一份資料。</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input id="admin-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="input input-sm" style="flex:1; min-width:220px;" />
+                <button type="button" onclick="saveApiUrl()" class="btn btn-dark btn-sm">儲存並測試連線</button>
+                <button type="button" onclick="clearApiUrl()" class="btn btn-gray btn-sm">改回本機模式</button>
+              </div>
+            </div>
+
+            <div id="storage-warning-banner" class="notice-box hidden">
+              ⚠️ 偵測到目前瀏覽器環境無法寫入 localStorage（可能因無痕模式或直接雙擊檔案開啟），若未設定上方雲端網址，重新整理後資料將會消失。
+            </div>
+
+            <form onsubmit="saveAdminCustomerAccount(event)" class="card" style="background:#f0fdf4; border:1px solid #bbf7d0;">
+              <div style="font-weight:700; font-size:13px; color:#14532d; margin-bottom:8px;">新增或更新客戶帳號與密碼</div>
+              <div class="grid-2">
+                <div>
+                  <label class="field-label">客戶 / 診所名稱 *</label>
+                  <input id="admin-cust-name" type="text" required placeholder="例如：豐南大同中醫" class="input input-sm" />
+                </div>
+                <div>
+                  <label class="field-label">客戶登入密碼（4 位以上） *</label>
+                  <input id="admin-cust-pin" type="password" required minlength="4" placeholder="設定 4 位以上密碼" class="input input-sm" />
+                </div>
+              </div>
+              <div style="margin-top:10px; text-align:right;">
+                <button id="admin-save-cust-btn" type="submit" class="btn btn-green btn-sm">儲存客戶帳號</button>
+              </div>
+            </form>
+
+            <div>
+              <div class="row-between" style="margin-bottom:6px; flex-wrap:wrap;">
+                <div style="font-weight:700; font-size:13px;">目前已設定之客戶帳號清單</div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" onclick="clearAllCustomersAndOrders()" class="btn btn-red btn-sm">🗑️ 清除所有客戶與訂單</button>
+                  <button type="button" onclick="refreshAdminAccounts()" class="btn btn-gray btn-sm">🔄 重新整理</button>
+                </div>
+              </div>
+              <div id="admin-account-list" class="card" style="padding:0; overflow:hidden;"></div>
+            </div>
+
+            <div class="card" style="background:#ecfdf5; border:1px solid #a7f3d0;">
+              <div style="font-weight:700; font-size:13px; color:#064e3b; margin-bottom:4px;">公司 LINE 傳送提示設定</div>
+              <p style="margin:0 0 8px; font-size:12px; color:#4b5563;">點擊「傳送至 LINE」會開啟 LINE 並帶入訂購文字，由客戶選擇公司官方帳號、業務帳號或群組送出。</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input id="admin-line-target-hint" type="text" placeholder="例如：請傳送至「公司業務部官方帳號」" class="input input-sm" style="flex:1; min-width:180px;" />
+                <button type="button" onclick="saveCompanyLineHint()" class="btn btn-green btn-sm">儲存 LINE 提示</button>
+              </div>
+            </div>
+
+            <div style="padding-top:8px; border-top:1px solid #e5e7eb; display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:12px;">
+              <span>變更管理者密碼：</span>
+              <input id="new-admin-pass" type="password" minlength="4" placeholder="新管理者密碼（4碼以上）" class="input input-sm" style="width:180px;" />
+              <button type="button" onclick="changeAdminPassword()" class="btn btn-dark btn-sm">更新管理者密碼</button>
+            </div>
+          </div>
+
+          <div id="admin-tab-orders" class="hidden stack">
+            <div class="card stack" style="background:#f9fafb; border:1px solid #e5e7eb;">
+              <div class="row-between" style="flex-wrap:wrap;">
+                <div style="font-weight:700; font-size:13px; color:#14532d;">搜尋與篩選所有客戶訂單</div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" onclick="refreshAdminAllOrders()" class="btn btn-gray btn-sm">🔄 重新同步訂單</button>
+                  <button type="button" onclick="exportAdminFilteredOrdersCSV()" class="btn btn-dark btn-sm">📥 匯出查詢 CSV</button>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="field-label">依客戶 / 診所篩選</label>
+                  <select id="admin-order-customer-filter" onchange="renderAdminAllOrders()" class="input input-sm">
+                    <option value="ALL">全部客戶</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">關鍵字搜尋（單號、客戶、品名、品號、備註）</label>
+                  <input id="admin-order-search-input" type="text" oninput="renderAdminAllOrders()" placeholder="輸入關鍵字即時篩選..." class="input input-sm" />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="field-label">起始日期（選填）</label>
+                  <input id="admin-order-date-from" type="date" onchange="renderAdminAllOrders()" class="input input-sm" />
+                </div>
+                <div>
+                  <label class="field-label">結束日期（選填）</label>
+                  <input id="admin-order-date-to" type="date" onchange="renderAdminAllOrders()" class="input input-sm" />
+                </div>
+              </div>
+              <div class="row-between" style="font-size:12px; color:#4b5563; padding-top:4px; border-top:1px solid #e5e7eb;">
+                <span id="admin-order-summary-text">共 0 筆訂單</span>
+                <button type="button" onclick="resetAdminOrderFilters()" style="background:none; border:none; color:#15803d; font-size:12px; font-weight:700; cursor:pointer;">清除篩選條件</button>
+              </div>
+            </div>
+
+            <div id="admin-all-orders-list" class="stack"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" onclick="closeAdminModal()" class="btn btn-gray btn-sm">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="main-app" class="hidden">
+    <header class="app-header">
+      <div class="header-inner">
+        <div style="min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="font-size:16px;">科學中藥線上訂貨系統</strong>
+            <span id="current-user-badge" style="background:rgba(0,0,0,0.28); color:#fde047; font-size:12px; font-weight:700; padding:2px 10px; border-radius:999px;"></span>
+            <span id="header-sync-badge" class="badge-amber">本機模式</span>
+          </div>
+          <div style="font-size:12px; color:#bbf7d0;">僅限 20270101 價格表品項（共504項｜不顯示價格）</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+          <button type="button" onclick="switchTab('cart')" class="btn btn-sm" style="background:#15803d; color:#fff;">
+            訂購清單 <span id="header-badge" style="background:#fbbf24; color:#14532d; padding:1px 7px; border-radius:999px;">0</span>
+          </button>
+          <button type="button" onclick="logout()" class="btn btn-sm" style="background:#052e16; color:#dcfce7;">登出</button>
+        </div>
+      </div>
+
+      <nav class="nav-bar">
+        <button id="nav-catalog" type="button" onclick="switchTab('catalog')" class="nav-btn tab-active">1. 選擇品項</button>
+        <button id="nav-cart" type="button" onclick="switchTab('cart')" class="nav-btn">2. 確認訂購清單</button>
+        <button id="nav-history" type="button" onclick="switchTab('history')" class="nav-btn">3. 我的訂單紀錄</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="view-catalog">
+        <div class="card stack" style="margin-bottom:10px;">
+          <div style="position:relative;">
+            <input id="search-input" type="text" placeholder="搜尋 20270101 價格表內品名或品號（例如：E001、小柴胡湯、人參）..." oninput="renderCatalog()" class="input" style="padding-right:34px;" />
+            <button type="button" onclick="document.getElementById('search-input').value=''; renderCatalog();" style="position:absolute; right:10px; top:8px; background:none; border:none; color:#9ca3af; cursor:pointer; font-size:15px;">✕</button>
+          </div>
+
+          <div class="cat-row">
+            <button type="button" onclick="setCategory('ALL')" data-cat="ALL" class="cat-btn active">全部品項</button>
+            <button type="button" onclick="setCategory(0)" data-cat="0" class="cat-btn">複方 (200g)</button>
+            <button type="button" onclick="setCategory(1)" data-cat="1" class="cat-btn">單方 (100g)</button>
+            <button type="button" onclick="setCategory(2)" data-cat="2" class="cat-btn">錠劑 (500Tab)</button>
+          </div>
+
+          <div class="row-between" style="padding-top:8px; border-top:1px solid #f3f4f6; font-size:12px;">
+            <div>
+              <label for="stroke-select" style="color:#6b7280;">筆劃篩選：</label>
+              <select id="stroke-select" onchange="renderCatalog()" style="border:1px solid #d1d5db; border-radius:6px; padding:3px 8px; background:#fff;">
+                <option value="ALL">全部筆劃</option>
+              </select>
+            </div>
+            <label style="display:flex; align-items:center; gap:4px; color:#4b5563; cursor:pointer;">
+              <input id="hide-suspended" type="checkbox" checked onchange="renderCatalog()" />
+              <span>隱藏暫不生產品項</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="row-between" style="font-size:12px; color:#6b7280; padding:0 4px 8px;">
+          <span id="catalog-count">載入中...</span>
+          <span>※ 單位：瓶</span>
+        </div>
+
+        <div id="catalog-list" class="stack"></div>
+      </section>
+
+      <section id="view-cart" class="hidden stack">
+        <div class="card stack">
+          <div style="font-weight:700; font-size:15px; color:#14532d; padding-bottom:8px; border-bottom:1px solid #e5e7eb;">訂貨單位資訊</div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">登入客戶 / 診所名稱</label>
+              <input id="customer-name" type="text" readonly class="input" style="background:#f9fafb; font-weight:700;" />
+            </div>
+            <div>
+              <label class="field-label">聯絡人 / 備註（選填）</label>
+              <input id="order-note" type="text" placeholder="例如：急件、週四下午出貨" class="input" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid #e5e7eb;">
+            <strong style="font-size:15px; color:#14532d;">已選訂購明細</strong>
+            <button type="button" onclick="clearCart()" style="background:none; border:none; color:#dc2626; font-size:12px; cursor:pointer;">清空全部</button>
+          </div>
+          <div id="cart-items"></div>
+          <div id="cart-summary" class="row-between" style="margin-top:10px; padding-top:10px; border-top:1px solid #e5e7eb; font-size:14px; font-weight:700;"></div>
+        </div>
+
+        <div id="submit-order-box" class="card stack hidden">
+          <p id="line-target-hint-banner" class="hidden" style="margin:0; background:#ecfdf5; color:#064e3b; border:1px solid #a7f3d0; padding:8px 12px; border-radius:10px; font-size:12px;"></p>
+          <button id="submit-order-btn" type="button" onclick="submitOrderToHistory()" class="btn btn-green" style="width:100%;">建立訂貨單並存入我的紀錄</button>
+          <div class="grid-2">
+            <button type="button" onclick="copyCurrentDraftOrderText()" class="btn btn-gray btn-sm">📋 複製目前清單文字</button>
+            <button type="button" onclick="sendCurrentDraftToLine()" class="btn btn-line btn-sm">💬 帶入目前清單傳送至 LINE</button>
+          </div>
+        </div>
+
+        <div id="latest-order-share-card" class="card stack hidden" style="border:1px solid #86efac;">
+          <div class="row-between">
+            <div>
+              <span class="badge-green">已建立訂貨單</span>
+              <div id="latest-order-title" style="font-weight:700; font-size:14px; margin-top:4px;"></div>
+            </div>
+            <button type="button" onclick="document.getElementById('latest-order-share-card').classList.add('hidden')" style="background:none; border:none; color:#9ca3af; font-size:12px; cursor:pointer;">收合</button>
+          </div>
+          <pre id="latest-order-text-preview" class="preview-box"></pre>
+          <div class="grid-2">
+            <button type="button" onclick="copyOrderTextById(latestSubmittedOrderId)" class="btn btn-dark btn-sm">📋 複製訂購單文字</button>
+            <button type="button" onclick="sendOrderToLineById(latestSubmittedOrderId)" class="btn btn-line btn-sm">💬 傳送訂購單至 LINE</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-history" class="hidden stack">
+        <div class="card row-between" style="flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:700; font-size:15px; color:#14532d;"><span id="history-owner-title">我的</span>歷史訂貨紀錄</div>
+            <div style="font-size:12px; color:#6b7280;">可隨時複製訂購文字、傳送至 LINE 或一鍵再訂</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="reloadOrdersFromSource()" class="btn btn-gray btn-sm">🔄 同步紀錄</button>
+            <button type="button" onclick="exportHistoryJSON()" class="btn btn-gray btn-sm">匯出我的紀錄</button>
+          </div>
+        </div>
+        <div id="history-list" class="stack"></div>
+      </section>
+    </main>
+
+    <div id="floating-bar" class="float-bar hidden">
+      <div class="float-inner">
+        <div style="font-size:14px;">
+          <span style="color:#4b5563;">已選 </span>
+          <strong id="float-types" style="color:#166534;">0</strong>
+          <span style="color:#4b5563;"> 項，共 </span>
+          <strong id="float-bottles" style="color:#166534;">0</strong>
+          <span style="color:#4b5563;"> 瓶</span>
+        </div>
+        <button type="button" onclick="switchTab('cart')" class="btn btn-green btn-sm">去確認清單 →</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// 若您已部署 Google Apps Script，也可直接將網址填寫在下方引號中（所有開啟此檔案的裝置都會自動連線）
+const DEFAULT_CLOUD_API_URL = '';
+
+const memoryStore = {};
+let localStorageAvailable = true;
+
+function testLocalStorage() {
+  try {
+    const k = '__tcm_storage_test__';
+    window.localStorage.setItem(k, '1');
+    window.localStorage.removeItem(k);
+    localStorageAvailable = true;
+    return true;
+  } catch (e) {
+    localStorageAvailable = false;
+    return false;
+  }
+}
+
+function safeStorageGet(type, key) {
+  try {
+    const store = type === 'session' ? window.sessionStorage : window.localStorage;
+    return store.getItem(key);
+  } catch (e) {
+    return Object.prototype.hasOwnProperty.call(memoryStore, `${type}:${key}`)
+      ? memoryStore[`${type}:${key}`]
+      : null;
+  }
+}
+
+function safeStorageSet(type, key, value) {
+  try {
+    const store = type === 'session' ? window.sessionStorage : window.localStorage;
+    store.setItem(key, value);
+    return true;
+  } catch (e) {
+    memoryStore[`${type}:${key}`] = value;
+    return false;
+  }
+}
+
+function safeStorageRemove(type, key) {
+  try {
+    const store = type === 'session' ? window.sessionStorage : window.localStorage;
+    store.removeItem(key);
+  } catch (e) {
+    delete memoryStore[`${type}:${key}`];
+  }
+}
+
+const CAT_NAMES = ['複方 (200g)', '單方 (100g)', '錠劑 (500Tab)'];
+const RAW_CATALOG = [["E001","乙字湯",0,"一劃","",0],["E209","一貫煎",0,"一劃","",0],["E002","人參敗毒散",0,"二劃","",0],["E003","人參養榮湯",0,"二劃","",0],["E004","二朮湯",0,"二劃","",0],["E005","二陳湯",0,"二劃","",0],["E006","九味羌活湯",0,"二劃","",0],["E007","八正散",0,"二劃","",0],["E008","八味地黃丸",0,"二劃","",0],["E121","八味帶下方",0,"二劃","",0],["E122","八珍湯",0,"二劃","",0],["E009","十全大補湯",0,"二劃","",0],["E010","十味敗毒湯",0,"二劃","",0],["E011","十神湯",0,"二劃","",0],["E123","十六味流氣飲",0,"二劃","",0],["E417","七味白朮散",0,"二劃","",0],["E469","七寶美髯丹",0,"二劃","",0],["E012","上中下通用痛風丸",0,"三劃","",0],["E013","大柴胡湯",0,"三劃","",0],["E124","大建中湯",0,"三劃","",0],["E125","大青龍湯",0,"三劃","",0],["E126","大承氣湯",0,"三劃","",0],["E330","大黃牡丹皮湯",0,"三劃","",0],["E014","小青龍湯",0,"三劃","",0],["E015","小建中湯",0,"三劃","",0],["E016","小柴胡湯",0,"三劃","",0],["E016-9","小柴胡湯(乙)",0,"三劃","暫不生產",1],["E127","小承氣湯",0,"三劃","",0],["E331","小續命湯",0,"三劃","",0],["E387","小陷胸湯",0,"三劃","",0],["E404","小半夏加茯苓湯",0,"三劃","暫不生產",1],["E460","小活絡丹",0,"三劃","",0],["E017","川芎茶調散",0,"三劃","",0],["E109","三黃瀉心湯",0,"三劃","",0],["E128","三痹湯",0,"三劃","",0],["E452","三黃石膏湯",0,"三劃","",0],["E130","女科柏子仁丸",0,"三劃","",0],["E018","五皮飲",0,"四劃","",0],["E019","五苓散",0,"四劃","",0],["E020","五積散",0,"四劃","",0],["E132","五淋散",0,"四劃","",0],["E427","五味消毒飲",0,"四劃","",0],["E021","六君子湯",0,"四劃","",0],["E022","六味地黃丸",0,"四劃","",0],["E023","天王補心丹",0,"四劃","",0],["E397","天麻鉤藤飲",0,"四劃","",0],["E024","止嗽散",0,"四劃","",0],["E131","升麻葛根湯",0,"四劃","",0],["E210","少腹逐瘀湯",0,"四劃","",0],["E306","木香檳榔丸",0,"四劃","",0],["E025","仙豐胃散",0,"五劃","",0],["E164","仙豐補腎丸",0,"五劃","",0],["E027","加味逍遙散",0,"五劃","",0],["E028","半夏天麻白朮湯",0,"五劃","",0],["E029","半夏厚朴湯",0,"五劃","",0],["E030","半夏瀉心湯",0,"五劃","",0],["E031","四君子湯",0,"五劃","",0],["E032","四物湯",0,"五劃","",0],["E033","四逆散",0,"五劃","",0],["E134","四逆湯",0,"五劃","",0],["E034","平胃散",0,"五劃","",0],["E035","甘露飲",0,"五劃","",0],["E139","甘麥大棗湯",0,"五劃","",0],["E140","甘露消毒丹",0,"五劃","",0],["E372","甘草瀉心湯",0,"五劃","",0],["E036","白虎湯",0,"五劃","",0],["E141","白虎加人參湯",0,"五劃","",0],["E142","白頭翁湯",0,"五劃","",0],["E135","玉女煎",0,"五劃","",0],["E136","玉屏風散",0,"五劃","",0],["E403","玉泉丸",0,"五劃","",0],["E137","正骨紫金丹",0,"五劃","",0],["E138","生化湯",0,"五劃","",0],["E199","生脈飲",0,"五劃","",0],["E431","生薑瀉心湯",0,"五劃","",0],["E204","左歸丸",0,"五劃","",0],["E205","右歸丸",0,"五劃","",0],["E338","瓜蔞枳實湯",0,"五劃","",0],["E037","安中散",0,"六劃","",0],["E038","竹葉石膏湯",0,"六劃","",0],["E039","百合固金湯",0,"六劃","",0],["E196","血府逐瘀湯",0,"六劃","",0],["E304","托裏消毒飲",0,"六劃","",0],["E040","抑肝散",0,"七劃","",0],["E041","杏蘇散",0,"七劃","",0],["E042","芍藥甘草湯",0,"七劃","",0],["E043","芎歸膠艾湯",0,"七劃","",0],["E044","辛夷清肺湯",0,"七劃","",0],["E045","辛夷散",0,"七劃","",0],["E046","防己黃耆湯",0,"七劃","",0],["E047","防風通聖散",0,"七劃","",0],["E047-9","防風通聖散(乙)",0,"七劃","暫不生產",1],["E048","杞菊地黃丸",0,"七劃","",0],["E143","折衝飲",0,"七劃","",0],["E145","完帶湯",0,"七劃","",0],["E278","吳茱萸湯",0,"七劃","",0],["E318","身痛逐瘀湯",0,"七劃","",0],["E368","沙參麥冬湯",0,"七劃","",0],["E049","知柏地黃丸",0,"八劃","",0],["E050","定喘湯",0,"八劃","",0],["E051","炙甘草湯",0,"八劃","",0],["E052","金鎖固精丸",0,"八劃","",0],["E206","金沸草散",0,"八劃","",0],["E146","羌活勝濕湯",0,"八劃","",0],["E215","抵當湯",0,"八劃","",0],["E305","虎潛丸(去虎骨)",0,"八劃","",0],["E337","附子理中湯",0,"八劃","",0],["E349","肥兒八珍糕",0,"八劃","",0],["E355","兒科杏蘇散",0,"八劃","",0],["E474","治濁固本丸",0,"八劃","",0],["E053","苓桂朮甘湯",0,"九劃","",0],["E422","苓甘薑味辛夏仁湯",0,"九劃","",0],["E054","香砂六君子湯",0,"九劃","",0],["E129","香薷飲",0,"九劃","",0],["E151","香蘇散",0,"九劃","",0],["E362","香砂平胃散",0,"九劃","",0],["E144","保產無憂方",0,"九劃","",0],["E152","保和丸",0,"九劃","",0],["E147","厚朴溫中湯",0,"九劃","",0],["E436","厚朴七物湯",0,"九劃","",0],["E148","洗肝明目散",0,"九劃","",0],["E149","胃苓湯",0,"九劃","",0],["E150","神秘湯",0,"九劃","",0],["E055","茵陳五苓散",0,"十劃","",0],["E161","茵陳蒿湯",0,"十劃","",0],["E056","桂枝湯",0,"十劃","",0],["E057","桂枝茯苓丸",0,"十劃","",0],["E058","桂枝芍藥知母湯",0,"十劃","",0],["E154","桂枝加龍骨牡蠣湯",0,"十劃","",0],["E433","桂枝麻黃各半湯",0,"十劃","",0],["E059","桑菊飲",0,"十劃","",0],["E060","桑螵蛸散",0,"十劃","",0],["E061","消風散",0,"十劃","",0],["E062","烏藥順氣散",0,"十劃","",0],["E479","烏梅丸",0,"十劃","",0],["E063","荊防敗毒散",0,"十劃","",0],["E162","荊芥連翹湯",0,"十劃","",0],["E064","柴陷湯",0,"十劃","",0],["E065","柴胡清肝湯",0,"十劃","",0],["E066","柴胡桂枝湯",0,"十劃","",0],["E067","柴葛解肌湯",0,"十劃","",0],["E068","柴胡加龍骨牡蠣湯",0,"十劃","",0],["E231","柴胡疏肝湯",0,"十劃","",0],["E421","柴胡桂枝乾薑湯",0,"十劃","",0],["E155","桃核承氣湯",0,"十劃","",0],["E224","桃紅四物湯",0,"十劃","",0],["E156","真武湯",0,"十劃","",0],["E157","真人活命飲",0,"十劃","",0],["E158","茯菟丹",0,"十劃","",0],["E160","益氣聰明湯",0,"十劃","",0],["E163","射干麻黃湯",0,"十劃","",0],["E279","秦艽鼈甲散",0,"十劃","",0],["E383","桔梗湯",0,"十劃","",0],["E026","旋覆代赭石湯",0,"十一劃","",0],["E069","參苓白朮散",0,"十一劃","",0],["E070","參蘇飲",0,"十一劃","",0],["E071","清上防風湯",0,"十一劃","",0],["E072","清心蓮子飲",0,"十一劃","",0],["E073","清肺湯",0,"十一劃","",0],["E074","清心利膈湯",0,"十一劃","",0],["E075","清燥救肺湯",0,"十一劃","",0],["E168","清胃散",0,"十一劃","",0],["E169","清暑益氣湯",0,"十一劃","",0],["E266","清上蠲痛湯",0,"十一劃","",0],["E453","清空膏",0,"十一劃","",0],["E470","清氣化痰丸",0,"十一劃","",0],["E076","逍遙散",0,"十一劃","",0],["E077","麥門冬湯",0,"十一劃","",0],["E078","麻子仁丸",0,"十一劃","",0],["E079","麻杏甘石湯",0,"十一劃","",0],["E080","麻黃湯",0,"十一劃","",0],["E170","麻杏薏甘湯",0,"十一劃","",0],["E468","麻黃附子細辛湯",0,"十一劃","",0],["E165","排膿散",0,"十一劃","",0],["E166","涼膈散",0,"十一劃","",0],["E166-9","涼膈散(乙)",0,"十一劃","暫不生產",1],["E171","理中湯",0,"十一劃","",0],["E388","梔子豉湯",0,"十一劃","",0],["E081","華蓋散",0,"十二劃","",0],["E082","黃連解毒湯",0,"十二劃","",0],["E173","黃芩湯",0,"十二劃","",0],["E174","黃連湯",0,"十二劃","",0],["E265","黃耆五物湯",0,"十二劃","",0],["E480","黃連阿膠湯",0,"十二劃","",0],["E083","疏經活血湯",0,"十二劃","",0],["E083-9","疏經活血湯(乙)",0,"十二劃","暫不生產",1],["E088","萆薢分清飲",0,"十二劃","",0],["E172","普濟消毒飲",0,"十二劃","",0],["E177","散腫潰堅湯",0,"十二劃","",0],["E178","越婢加朮湯",0,"十二劃","",0],["E309","越鞠丸",0,"十二劃","",0],["E437","越婢湯",0,"十二劃","",0],["E179","滋腎明目湯",0,"十二劃","",0],["E197","滋陰降火湯",0,"十二劃","",0],["E391","腎著湯",0,"十二劃","",0],["E084","溫經湯",0,"十三劃","",0],["E085","溫膽湯",0,"十三劃","",0],["E180","溫清飲",0,"十三劃","",0],["E086","補中益氣湯",0,"十三劃","",0],["E176","補陽還五湯",0,"十三劃","",0],["E087","鉤藤散",0,"十三劃","",0],["E089","當歸芍藥散",0,"十三劃","",0],["E090","當歸拈痛湯",0,"十三劃","",0],["E183","當歸四逆湯",0,"十三劃","",0],["E321","當歸六黃湯",0,"十三劃","",0],["E322","當歸飲子",0,"十三劃","",0],["E384","當歸龍薈丸(去麝香)",0,"十三劃","",0],["E091","葛根湯",0,"十三劃","",0],["E182","葛根黃芩黃連湯",0,"十三劃","",0],["E328","葛花解醒湯",0,"十三劃","",0],["E092","頓嗽湯",0,"十三劃","",0],["E184","聖愈湯",0,"十三劃","",0],["E185","傷科復元活血湯",0,"十三劃","",0],["E344","過期飲",0,"十三劃","",0],["E093","寧嗽丸",0,"十四劃","",0],["E094","蒼耳散",0,"十四劃","",0],["E095","酸棗仁湯",0,"十四劃","",0],["E096","銀翹散",0,"十四劃","",0],["E186","槐花散",0,"十四劃","",0],["E458","膈下逐瘀湯",0,"十四劃","",0],["E097","豬苓湯",0,"十五劃以上","",0],["E098","養心湯",0,"十五劃以上","",0],["E189","養陰清肺湯",0,"十五劃以上","",0],["E099","獨活寄生湯",0,"十五劃以上","",0],["E100","優鼻湯",0,"十五劃以上","",0],["E101","龍膽瀉肝湯",0,"十五劃以上","",0],["E102","濟生腎氣丸",0,"十五劃以上","",0],["E103","還少丹",0,"十五劃以上","",0],["E104","歸脾湯",0,"十五劃以上","",0],["E194","蘇子降氣湯",0,"十五劃以上","",0],["E105","瀉白散",0,"十五劃以上","",0],["E343","瀉黃散",0,"十五劃以上","",0],["E106","藿香正氣散",0,"十五劃以上","",0],["E107","響聲破笛丸(鐵笛丸)",0,"十五劃以上","",0],["E187","潤腸湯",0,"十五劃以上","",0],["E188","調經丸",0,"十五劃以上","",0],["E336","調胃承氣湯",0,"十五劃以上","",0],["E190","導水茯苓湯",0,"十五劃以上","",0],["E191","導赤散",0,"十五劃以上","",0],["E192","薏苡仁湯",0,"十五劃以上","",0],["E193","歸耆建中湯",0,"十五劃以上","",0],["E195","蠲痹湯",0,"十五劃以上","",0],["E459","複方丹參片",0,"十五劃以上","",0],["E472","龜鹿二仙膠",0,"十五劃以上","",0],["E481","橘皮竹茹湯",0,"十五劃以上","暫不生產",1],["S003","人參",1,"二劃","",0],["S004","丁香",1,"二劃","暫不生產",1],["S005","丁豎杇",1,"二劃","",0],["S008","三稜",1,"三劃","",0],["S030","三七(川七)",1,"三劃","",0],["S009","土茯苓",1,"三劃","",0],["S010","女貞子",1,"三劃","",0],["S013","大黃",1,"三劃","",0],["S016","大青葉",1,"三劃","",0],["S019","大棗(紅)",1,"三劃","",0],["S020","大腹皮",1,"三劃","",0],["S022","小茴香",1,"三劃","",0],["S024","山藥",1,"三劃","",0],["S025","山查",1,"三劃","",0],["S026","山豆根",1,"三劃","",0],["S027","山茱萸",1,"三劃","",0],["S031","川芎",1,"三劃","",0],["S032","川烏",1,"三劃","",0],["S033","川牛膝",1,"三劃","",0],["S035","川楝子",1,"三劃","",0],["S044","川木通",1,"三劃","",0],["S036","天麻(川)",1,"四劃","暫不生產",1],["S036-9","天麻",1,"四劃","",0],["S041","天門冬",1,"四劃","",0],["S043","木瓜",1,"四劃","",0],["S045","木賊",1,"四劃","",0],["S046","木香(廣)",1,"四劃","",0],["S048","五味子",1,"四劃","",0],["S050","五靈脂",1,"四劃","",0],["S053","化石草",1,"四劃","暫不生產",1],["S055","升麻",1,"四劃","",0],["S056","牛蒡子",1,"四劃","",0],["S057","王不留行",1,"四劃","",0],["S059","丹參",1,"四劃","",0],["S061","火麻仁",1,"四劃","",0],["S062","巴戟天",1,"四劃","",0],["S063","毛冬青",1,"四劃","暫不生產",1],["S037","仙茅(天仙茅)",1,"五劃","",0],["S094","仙鶴草",1,"五劃","",0],["S064","白朮",1,"五劃","",0],["S065","白芍",1,"五劃","",0],["S066","白及",1,"五劃","",0],["S067","白芷",1,"五劃","",0],["S068","白前",1,"五劃","暫不生產",1],["S072","白果",1,"五劃","暫不生產",1],["S074","白茅根",1,"五劃","",0],["S078","白花蛇舌草",1,"五劃","",0],["S177","白扁豆",1,"五劃","暫不生產",1],["S335","白鮮皮",1,"五劃","",0],["S079","石斛",1,"五劃","",0],["S081","石膏",1,"五劃","",0],["S083","石決明",1,"五劃","",0],["S270","石菖蒲",1,"五劃","",0],["S087","玉竹",1,"五劃","",0],["S088","玉米鬚",1,"五劃","",0],["S085","生薑",1,"五劃","",0],["S086","生地黃",1,"五劃","",0],["S089","甘草",1,"五劃","",0],["S089-9","炙甘草",1,"五劃","",0],["S090","半夏",1,"五劃","",0],["S092","玄參",1,"五劃","",0],["S096","冬瓜子",1,"五劃","",0],["S130","北沙參",1,"五劃","",0],["S099","地榆炭",1,"六劃","暫不生產",1],["S100","地龍",1,"六劃","",0],["S101","地骨皮",1,"六劃","",0],["S102","倒地蜈蚣",1,"六劃","",0],["S103","地膚子",1,"六劃","",0],["S105","百合",1,"六劃","",0],["S106","百部",1,"六劃","",0],["S108","肉蓯蓉",1,"六劃","",0],["S109","竹茹",1,"六劃","",0],["S110","艾葉",1,"六劃","",0],["S114","合歡皮",1,"六劃","",0],["S071","豆蔻(白豆蔻)",1,"七劃","暫不生產",1],["S116","赤芍",1,"七劃","",0],["S117","赤小豆",1,"七劃","暫不生產",1],["S120","車前子",1,"七劃","",0],["S121","車前草",1,"七劃","暫不生產",1],["S123","防風",1,"七劃","",0],["S125","皂角刺(皂刺)",1,"七劃","",0],["S128","牡蠣殼※",1,"七劃","食品(※)",0],["S129","牡丹皮",1,"七劃","",0],["S132","杏仁",1,"七劃","",0],["S133","杜仲",1,"七劃","",0],["S135","沒藥",1,"七劃","",0],["S137","芒硝",1,"七劃","",0],["S139","辛夷",1,"七劃","",0],["S140","伸筋草",1,"七劃","",0],["S141","旱蓮草",1,"七劃","",0],["S143","何首烏",1,"七劃","",0],["S144","忍冬藤",1,"七劃","",0],["S160","吳茱萸",1,"七劃","",0],["S215","決明子(草決明)",1,"七劃","",0],["S015","金櫻子",1,"八劃","",0],["S311","金銀花",1,"八劃","",0],["S145","青蒿",1,"八劃","",0],["S361","青皮",1,"八劃","",0],["S147","乳香",1,"八劃","",0],["S152","狗脊",1,"八劃","",0],["S153","知母",1,"八劃","",0],["S154","羌活",1,"八劃","",0],["S155","芡實",1,"八劃","",0],["S157","阿膠",1,"八劃","",0],["S158","附子(炮附子)",1,"八劃","",0],["S158-1","附子(特)",1,"八劃","",0],["S161","延胡索",1,"八劃","暫不生產",1],["S163","夜交藤",1,"八劃","",0],["S165","板藍根(北)",1,"八劃","",0],["S166","枇杷葉",1,"八劃","",0],["S373","虎杖",1,"八劃","",0],["S422","刺五加",1,"八劃","",0],["S168","枳實",1,"九劃","",0],["S169","枳殼",1,"九劃","",0],["S171","枸杞子",1,"九劃","",0],["S173","紅花",1,"九劃","",0],["S429","紅景天",1,"九劃","",0],["S175","香附",1,"九劃","",0],["S179","砂仁",1,"九劃","",0],["S180","苦參根",1,"九劃","",0],["S181","韭菜子",1,"九劃","暫不生產",1],["S183","前胡",1,"九劃","",0],["S184","厚朴",1,"九劃","",0],["S187","柏子仁",1,"九劃","",0],["S354","威靈仙",1,"九劃","",0],["S384","穿心蓮",1,"九劃","",0],["S021","浮小麥",1,"十劃","",0],["S436","浮萍",1,"十劃","暫不生產",1],["S040","栝樓根(天花粉)",1,"十劃","",0],["S122","粉防已",1,"十劃","暫不生產",1],["S286","粉萆薢",1,"十劃","暫不生產",1],["S192","烏梅",1,"十劃","",0],["S194","烏藥",1,"十劃","",0],["S199","海螵蛸",1,"十劃","",0],["S200","栝樓仁",1,"十劃","",0],["S202","栝樓實",1,"十劃","",0],["S204","桂皮",1,"十劃","",0],["S205","桂枝",1,"十劃","",0],["S206","桑葉",1,"十劃","",0],["S207","桑白皮",1,"十劃","",0],["S208","桑螵蛸",1,"十劃","暫不生產",1],["S371","桑枝",1,"十劃","",0],["S138","浙貝母",1,"十劃","",0],["S209","益母草",1,"十劃","",0],["S210","益智仁",1,"十劃","",0],["S211","茯苓",1,"十劃","",0],["S212","茯神",1,"十劃","",0],["S213","北茵陳",1,"十劃","",0],["S213-9","綿茵陳",1,"十劃","",0],["S217","馬齒莧",1,"十劃","",0],["S415","馬勃",1,"十劃","",0],["S218","荊芥",1,"十劃","",0],["S219","荊芥(黑荊芥)",1,"十劃","暫不生產",1],["S220","桃仁",1,"十劃","",0],["S221","桔梗",1,"十劃","",0],["S222","神麴",1,"十劃","",0],["S224","秦艽",1,"十劃","",0],["S225","茜草",1,"十劃","",0],["S230","骨碎補",1,"十劃","",0],["S232","夏枯草",1,"十劃","",0],["S233","柴胡",1,"十劃","",0],["S235","射干",1,"十劃","",0],["S247","桑寄生",1,"十劃","",0],["S236","麥門冬",1,"十一劃","",0],["S237","麥芽",1,"十一劃","",0],["S238","淡竹葉",1,"十一劃","",0],["S239","淡豆豉",1,"十一劃","",0],["S241","淫羊藿",1,"十一劃","",0],["S242","蚶殼草(積雪草)",1,"十一劃","",0],["S243","蛇床子",1,"十一劃","",0],["S244","魚腥草",1,"十一劃","",0],["S245","側柏葉",1,"十一劃","暫不生產",1],["S246","旋覆花",1,"十一劃","暫不生產",1],["S248","細辛★",1,"十一劃","歐美管制/禁用成分(★)",0],["S249","荷葉",1,"十一劃","",0],["S250","莪朮",1,"十一劃","",0],["S251","通草",1,"十一劃","暫不生產",1],["S252","連翹",1,"十一劃","",0],["S254","陳皮",1,"十一劃","",0],["S255","麻黃★",1,"十一劃","歐美管制/禁用成分(★)",0],["S393","麻黃根",1,"十一劃","",0],["S257","梔子(山梔子)",1,"十一劃","",0],["S285","乾薑",1,"十一劃","",0],["S285-2","乾薑(黑乾薑)",1,"十一劃","暫不生產",1],["S381","敗醬草",1,"十一劃","",0],["S386","密蒙花",1,"十一劃","暫不生產",1],["S151","菊花(杭菊)",1,"十二劃","",0],["S259","黃芩",1,"十二劃","",0],["S260","黃耆(白皮耆)",1,"十二劃","",0],["S261","黃連",1,"十二劃","",0],["S262","黃柏",1,"十二劃","",0],["S263","黃精",1,"十二劃","",0],["S266","紫菀",1,"十二劃","",0],["S267","紫草根★",1,"十二劃","歐美管制/禁用成分(★)；暫不生產",1],["S268","紫蘇葉(紫蘇)",1,"十二劃","",0],["S269","紫花地丁",1,"十二劃","",0],["S349","紫蘇子(蘇子)",1,"十二劃","",0],["S275","款冬花",1,"十二劃","暫不生產",1],["S278","萊菔子",1,"十二劃","",0],["S282","補骨脂",1,"十二劃","",0],["S283","菟絲子",1,"十二劃","",0],["S374","絡石藤",1,"十二劃","暫不生產",1],["S424","絞股藍※",1,"十二劃","食品(※)；暫不生產",1],["S288","鉤藤",1,"十三劃","",0],["S289","滑石",1,"十三劃","",0],["S290","當歸",1,"十三劃","",0],["S291","當歸尾",1,"十三劃","",0],["S295","萹蓄",1,"十三劃","",0],["S297","葛根",1,"十三劃","",0],["S298","葱白(細香蔥)※",1,"十三劃","食品(※)；暫不生產",1],["S299","葶藶子",1,"十三劃","",0],["S359","路路通",1,"十三劃","",0],["S301","蒼朮",1,"十四劃","",0],["S302","蒼耳子",1,"十四劃","",0],["S304","槐米(槐花)",1,"十四劃","",0],["S305","蒺藜",1,"十四劃","",0],["S306","遠志",1,"十四劃","",0],["S308","蒲公英",1,"十四劃","",0],["S363","蒲黃",1,"十四劃","",0],["S391","蒲黃炭",1,"十四劃","",0],["S309","豨薟草",1,"十四劃","暫不生產",1],["S310","酸棗仁",1,"十四劃","",0],["S347","廣藿香",1,"十四劃","",0],["S312","蓮子",1,"十五劃","",0],["S313","蓮子心",1,"十五劃","暫不生產",1],["S317","蔓荊子",1,"十五劃","",0],["S318","豬苓",1,"十五劃","暫不生產",1],["S319","熟地黃",1,"十五劃","",0],["S368","廣金錢草",1,"十五劃","",0],["S320","澤瀉",1,"十六劃","",0],["S321","澤蘭",1,"十六劃","",0],["S322","龍骨",1,"十六劃","",0],["S323","龍膽",1,"十六劃","",0],["S327","獨活",1,"十六劃","",0],["S330","龜板",1,"十七劃","",0],["S331","殭蠶",1,"十七劃","",0],["S332","薄荷",1,"十七劃","",0],["S333","薑黃",1,"十七劃","",0],["S334","薤白",1,"十七劃","",0],["S336","薏苡仁",1,"十七劃","",0],["S052","雞內金",1,"十八劃以上","",0],["S337","雞血藤",1,"十八劃以上","",0],["S240","懷牛膝",1,"十八劃以上","",0],["S339","鎖陽",1,"十八劃以上","暫不生產",1],["S341","蟬蛻",1,"十八劃以上","",0],["S342","檳榔",1,"十八劃以上","",0],["S343","覆盆子",1,"十八劃以上","",0],["S344","鵝不食草",1,"十八劃以上","",0],["S345","藁本",1,"十八劃以上","",0],["S346","藕節",1,"十八劃以上","",0],["S348","蘆根",1,"十八劃以上","",0],["S350","蘇木",1,"十八劃以上","",0],["S352","黨參",1,"十八劃以上","",0],["S353","續斷",1,"十八劃以上","",0],["S355","靈芝※",1,"十八劃以上","食品(※)；暫不生產",1],["S356","鱉甲",1,"十八劃以上","暫不生產",1],["S357","鬱金",1,"十八劃以上","",0],["T109","三黃瀉心錠 500Tab",2,"錠劑 (500Tab/瓶)","",0],["T255","麻黃錠 500Tab",2,"錠劑 (500Tab/瓶)","",0]];
+
+const CATALOG = RAW_CATALOG.map(r => ({
+  code: r[0], name: r[1], cat: r[2], stroke: r[3], note: r[4], suspended: r[5] === 1
+}));
+
+const AUTH_KEY = 'tcm_client_auth_20270101';
+const SESSION_KEY = 'tcm_session_user_20270101';
+const ADMIN_PASS_KEY = 'tcm_admin_pass_hash_20270101';
+const LINE_HINT_KEY = 'tcm_company_line_hint_20270101';
+const API_URL_KEY = 'tcm_cloud_api_url_20270101';
+
+let currentUser = null;
+let currentCategory = 'ALL';
+let cart = {};
+let orders = [];
+let latestSubmittedOrderId = null;
+let adminAuthenticated = false;
+let cachedAuthMap = {};
+
+function hashPin(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
+}
+
+function getApiUrl() {
+  const saved = (safeStorageGet('local', API_URL_KEY) || '').trim();
+  return saved || DEFAULT_CLOUD_API_URL;
+}
+
+function isCloudMode() {
+  return Boolean(getApiUrl());
+}
+
+function updateSyncBadges() {
+  const cloud = isCloudMode();
+  const text = cloud ? '☁️ 雲端同步模式' : (localStorageAvailable ? '💾 本機儲存模式' : '⚠️ 記憶體暫存（重整會消失）');
+  const cls = cloud ? 'badge-blue' : 'badge-amber';
+
+  const loginBadge = document.getElementById('login-sync-badge');
+  if (loginBadge) { loginBadge.textContent = text; loginBadge.className = cls; }
+
+  const headerBadge = document.getElementById('header-sync-badge');
+  if (headerBadge) { headerBadge.textContent = cloud ? '☁️ 雲端同步' : '💾 本機模式'; headerBadge.className = cls; }
+
+  const adminBadge = document.getElementById('admin-cloud-status');
+  if (adminBadge) { adminBadge.textContent = cloud ? '已連線設定' : '未設定'; adminBadge.className = cls; }
+
+  const warnBanner = document.getElementById('storage-warning-banner');
+  if (warnBanner) {
+    warnBanner.classList.toggle('hidden', cloud || localStorageAvailable);
+  }
+}
+
+async function apiGet(action, params = {}) {
+  const baseUrl = getApiUrl();
+  const qs = new URLSearchParams({ action, ...params }).toString();
+  const res = await fetch(`${baseUrl}?${qs}`, { method: 'GET' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (data && data.ok === false) throw new Error(data.error || '雲端讀取失敗');
+  return data;
+}
+
+async function apiPost(payload) {
+  const baseUrl = getApiUrl();
+  const res = await fetch(baseUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (data && data.ok === false) throw new Error(data.error || '雲端寫入失敗');
+  return data;
+}
+
+async function saveApiUrl() {
+  if (!adminAuthenticated) return;
+  const url = document.getElementById('admin-api-url').value.trim();
+  if (!url || !/^https:\/\/script\.google\.com\//i.test(url)) {
+    alert('請輸入正確的 Google Apps Script Web App 網址（以 https://script.google.com/ 開頭）。');
+    return;
+  }
+  const prevUrl = safeStorageGet('local', API_URL_KEY) || '';
+  safeStorageSet('local', API_URL_KEY, url);
+  try {
+    await apiGet('ping');
+    updateSyncBadges();
+    await refreshAdminAccounts();
+    alert('雲端資料庫連線成功！之後新增的帳號與訂單將跨裝置同步。');
+  } catch (e) {
+    if (prevUrl) safeStorageSet('local', API_URL_KEY, prevUrl);
+    else safeStorageRemove('local', API_URL_KEY);
+    updateSyncBadges();
+    alert(`連線測試失敗：${e.message}\n請確認 Apps Script 已部署為「網頁應用程式」且「誰可以存取」已設為「任何人」。`);
+  }
+}
+
+function clearApiUrl() {
+  if (!adminAuthenticated) return;
+  safeStorageRemove('local', API_URL_KEY);
+  document.getElementById('admin-api-url').value = '';
+  updateSyncBadges();
+  refreshAdminAccounts();
+  alert('已切回本機儲存模式。');
+}
+
+function getAdminPassHashLocal() {
+  const existing = safeStorageGet('local', ADMIN_PASS_KEY);
+  if (existing) return existing;
+  const defaultHash = hashPin('admin1234');
+  safeStorageSet('local', ADMIN_PASS_KEY, defaultHash);
+  return defaultHash;
+}
+
+async function getAdminPassHash() {
+  if (isCloudMode()) {
+    try {
+      const res = await apiGet('getAdminPassHash');
+      if (res.adminPassHash) return res.adminPassHash;
+    } catch (e) {
+      // fallback to local
+    }
+  }
+  return getAdminPassHashLocal();
+}
+
+function getAuthMapLocal() {
+  try {
+    return JSON.parse(safeStorageGet('local', AUTH_KEY) || '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveAuthMapLocal(map) {
+  const ok = safeStorageSet('local', AUTH_KEY, JSON.stringify(map));
+  if (!ok) {
+    alert('⚠️ 瀏覽器阻擋寫入 localStorage，資料僅暫存在記憶體，重整後會消失！');
+  }
+}
+
+async function fetchAuthMap() {
+  if (isCloudMode()) {
+    const res = await apiGet('getAccounts');
+    cachedAuthMap = res.accounts || {};
+    return cachedAuthMap;
+  }
+  cachedAuthMap = getAuthMapLocal();
+  return cachedAuthMap;
+}
+
+function getCompanyLineHint() {
+  return (safeStorageGet('local', LINE_HINT_KEY) || '').trim();
+}
+
+async function loadCompanyLineHintFromSource() {
+  if (isCloudMode()) {
+    try {
+      const res = await apiGet('getLineHint');
+      if (typeof res.lineHint === 'string') {
+        safeStorageSet('local', LINE_HINT_KEY, res.lineHint);
+      }
+    } catch (e) {}
+  }
+  return getCompanyLineHint();
+}
+
+async function saveCompanyLineHint() {
+  if (!adminAuthenticated) return;
+  const hint = document.getElementById('admin-line-target-hint').value.trim();
+  safeStorageSet('local', LINE_HINT_KEY, hint);
+  if (isCloudMode()) {
+    try {
+      await apiPost({ action: 'saveLineHint', lineHint: hint });
+    } catch (e) {
+      alert(`雲端儲存 LINE 提示失敗：${e.message}`);
+      return;
+    }
+  }
+  renderLineHintBanner();
+  alert('已儲存公司 LINE 傳送提示。');
+}
+
+function renderLineHintBanner() {
+  const hint = getCompanyLineHint();
+  const banner = document.getElementById('line-target-hint-banner');
+  if (!banner) return;
+  if (hint) {
+    banner.textContent = `公司 LINE 傳送提醒：${hint}`;
+    banner.classList.remove('hidden');
+  } else {
+    banner.textContent = '';
+    banner.classList.add('hidden');
+  }
+}
+
+function getUserStorageKey(customerName, suffix) {
+  return `tcm_${encodeURIComponent(customerName)}_${suffix}_20270101`;
+}
+
+function formatOrderMessage({ orderId, date, customer, note, items, totalBottles }) {
+  const lines = [
+    '【科學中藥訂貨單】',
+    orderId ? `單號：${orderId}` : '狀態：待建立訂貨單',
+    `客戶：${customer || ''}`,
+    `時間：${date || new Date().toLocaleString('zh-TW', { hour12: false })}`
+  ];
+  if (note) lines.push(`備註：${note}`);
+  lines.push('--------------------');
+
+  items.forEach((item, idx) => {
+    const catLabel = CAT_NAMES[item.cat] ? ` (${CAT_NAMES[item.cat]})` : '';
+    lines.push(`${idx + 1}. [${item.code}] ${item.name}${catLabel} × ${item.qty} 瓶`);
+  });
+
+  lines.push('--------------------');
+  lines.push(`合計：${items.length} 項，共 ${totalBottles} 瓶`);
+  return lines.join('\n');
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return true;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(ta);
+  if (!ok) throw new Error('copy failed');
+  return true;
+}
+
+function openLineWithText(text) {
+  const lineUrl = `https://line.me/R/share?text=${encodeURIComponent(text)}`;
+  const win = window.open(lineUrl, '_blank', 'noopener,noreferrer');
+  if (!win) {
+    window.location.href = lineUrl;
+  }
+}
+
+async function copyCurrentDraftOrderText() {
+  const details = getCartDetails();
+  if (details.length === 0) {
+    alert('目前尚未選擇任何品項。');
+    return;
+  }
+  const text = formatOrderMessage({
+    orderId: '',
+    date: new Date().toLocaleString('zh-TW', { hour12: false }),
+    customer: currentUser,
+    note: document.getElementById('order-note').value.trim(),
+    items: details,
+    totalBottles: details.reduce((s, i) => s + i.qty, 0)
+  });
+  try {
+    await copyTextToClipboard(text);
+    alert('已複製訂購清單文字，可直接貼上至 LINE 傳送。');
+  } catch (e) {
+    alert('無法自動複製，請手動選取內容複製。');
+  }
+}
+
+function sendCurrentDraftToLine() {
+  const details = getCartDetails();
+  if (details.length === 0) {
+    alert('目前尚未選擇任何品項。');
+    return;
+  }
+  const text = formatOrderMessage({
+    orderId: '',
+    date: new Date().toLocaleString('zh-TW', { hour12: false }),
+    customer: currentUser,
+    note: document.getElementById('order-note').value.trim(),
+    items: details,
+    totalBottles: details.reduce((s, i) => s + i.qty, 0)
+  });
+  openLineWithText(text);
+}
+
+async function copyOrderTextById(orderId) {
+  const o = orders.find(x => x.id === orderId);
+  if (!o) return;
+  const text = formatOrderMessage({
+    orderId: o.id,
+    date: o.date,
+    customer: o.customer,
+    note: o.note,
+    items: o.items,
+    totalBottles: o.totalBottles
+  });
+  try {
+    await copyTextToClipboard(text);
+    alert(`已複製訂貨單 ${o.id} 文字，可直接貼上至 LINE 傳送。`);
+  } catch (e) {
+    alert('無法自動複製，請手動複製文字。');
+  }
+}
+
+function sendOrderToLineById(orderId) {
+  const o = orders.find(x => x.id === orderId);
+  if (!o) return;
+  const text = formatOrderMessage({
+    orderId: o.id,
+    date: o.date,
+    customer: o.customer,
+    note: o.note,
+    items: o.items,
+    totalBottles: o.totalBottles
+  });
+  openLineWithText(text);
+}
+
+let adminAllOrders = [];
+
+function switchAdminTab(tab) {
+  const isOrders = tab === 'orders';
+  document.getElementById('admin-tab-accounts').classList.toggle('hidden', isOrders);
+  document.getElementById('admin-tab-orders').classList.toggle('hidden', !isOrders);
+  document.getElementById('admin-tab-btn-accounts').classList.toggle('active', !isOrders);
+  document.getElementById('admin-tab-btn-orders').classList.toggle('active', isOrders);
+  if (isOrders) {
+    refreshAdminAllOrders();
+  }
+}
+
+function getAllLocalOrders() {
+  const all = [];
+  const seenKeys = new Set();
+  const customerNames = new Set(Object.keys(cachedAuthMap || {}));
+
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && /^tcm_.*_orders_20270101$/.test(k)) {
+        seenKeys.add(k);
+        const list = JSON.parse(window.localStorage.getItem(k) || '[]');
+        if (Array.isArray(list)) all.push(...list);
+      }
+    }
+  } catch (e) {}
+
+  Object.keys(memoryStore).forEach(mk => {
+    if (mk.startsWith('local:')) {
+      const rawKey = mk.slice(6);
+      if (/^tcm_.*_orders_20270101$/.test(rawKey) && !seenKeys.has(rawKey)) {
+        seenKeys.add(rawKey);
+        try {
+          const list = JSON.parse(memoryStore[mk] || '[]');
+          if (Array.isArray(list)) all.push(...list);
+        } catch (e) {}
+      }
+    }
+  });
+
+  customerNames.forEach(name => {
+    const k = getUserStorageKey(name, 'orders');
+    if (!seenKeys.has(k)) {
+      seenKeys.add(k);
+      try {
+        const list = JSON.parse(safeStorageGet('local', k) || '[]');
+        if (Array.isArray(list)) all.push(...list);
+      } catch (e) {}
+    }
+  });
+
+  return all;
+}
+
+async function refreshAdminAllOrders() {
+  if (!adminAuthenticated) return;
+  const listEl = document.getElementById('admin-all-orders-list');
+  listEl.innerHTML = `<div class="card" style="text-align:center; font-size:12px; color:#6b7280; padding:20px;">正在載入所有客戶訂單...</div>`;
+
+  try {
+    if (isCloudMode()) {
+      const res = await apiGet('getAllOrders');
+      adminAllOrders = Array.isArray(res.orders) ? res.orders : [];
+    } else {
+      adminAllOrders = getAllLocalOrders();
+    }
+    populateAdminOrderCustomerFilter();
+    renderAdminAllOrders();
+  } catch (e) {
+    listEl.innerHTML = `<div class="card" style="text-align:center; font-size:12px; color:#dc2626; padding:20px;">讀取所有客戶訂單失敗：${e.message}</div>`;
+  }
+}
+
+function populateAdminOrderCustomerFilter() {
+  const select = document.getElementById('admin-order-customer-filter');
+  const prevVal = select.value;
+  const names = new Set([
+    ...Object.keys(cachedAuthMap || {}),
+    ...adminAllOrders.map(o => o.customer).filter(Boolean)
+  ]);
+  select.innerHTML = `<option value="ALL">全部客戶（${names.size} 家）</option>` +
+    [...names].sort((a, b) => a.localeCompare(b, 'zh-Hant')).map(n =>
+      `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`
+    ).join('');
+  if ([...names].includes(prevVal)) {
+    select.value = prevVal;
+  }
+}
+
+function parseOrderDateForFilter(order) {
+  if (order && typeof order.id === 'string') {
+    const m = order.id.match(/^ORD-(\d{4})(\d{2})(\d{2})-/);
+    if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  }
+  if (order && typeof order.date === 'string') {
+    const m = order.date.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function getFilteredAdminOrders() {
+  const custFilter = document.getElementById('admin-order-customer-filter').value;
+  const kw = document.getElementById('admin-order-search-input').value.trim().toLowerCase();
+  const dateFrom = document.getElementById('admin-order-date-from').value;
+  const dateTo = document.getElementById('admin-order-date-to').value;
+
+  return adminAllOrders.filter(o => {
+    if (custFilter !== 'ALL' && o.customer !== custFilter) return false;
+    const orderYmd = parseOrderDateForFilter(o);
+    if (dateFrom && orderYmd && orderYmd < dateFrom) return false;
+    if (dateTo && orderYmd && orderYmd > dateTo) return false;
+    if (kw) {
+      const itemsText = (o.items || []).map(i => `${i.code} ${i.name}`).join(' ').toLowerCase();
+      const hay = `${o.id || ''} ${o.customer || ''} ${o.note || ''} ${itemsText}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+}
+
+function resetAdminOrderFilters() {
+  document.getElementById('admin-order-customer-filter').value = 'ALL';
+  document.getElementById('admin-order-search-input').value = '';
+  document.getElementById('admin-order-date-from').value = '';
+  document.getElementById('admin-order-date-to').value = '';
+  renderAdminAllOrders();
+}
+
+function renderAdminAllOrders() {
+  const filtered = getFilteredAdminOrders();
+  const totalBottles = filtered.reduce((sum, o) => sum + (Number(o.totalBottles) || 0), 0);
+  document.getElementById('admin-order-summary-text').textContent =
+    `符合條件：共 ${filtered.length} 筆訂單，合計 ${totalBottles} 瓶`;
+
+  const listEl = document.getElementById('admin-all-orders-list');
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="card" style="text-align:center; font-size:12px; color:#9ca3af; padding:24px;">查無符合條件的客戶訂單。</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(o => `
+    <div class="card stack" style="border:1px solid #e5e7eb;">
+      <div class="row-between" style="flex-wrap:wrap; padding-bottom:6px; border-bottom:1px solid #f3f4f6;">
+        <div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="badge-blue">${o.customer || '未命名客戶'}</span>
+            <strong style="font-size:13px;">${o.id}</strong>
+            <span class="badge-green">${o.status || '已建立訂單'}</span>
+          </div>
+          <div style="font-size:11px; color:#6b7280; margin-top:3px;">時間：${o.date || ''}${o.note ? ` ｜ 備註：${o.note}` : ''}</div>
+        </div>
+        <strong style="font-size:13px; color:#166534;">${(o.items || []).length} 項 / ${o.totalBottles || 0} 瓶</strong>
+      </div>
+
+      <div style="font-size:12px; color:#374151; max-height:140px; overflow-y:auto;">
+        ${(o.items || []).map(i => `
+          <div class="row-between" style="padding:2px 0;">
+            <span>[${i.code}] ${i.name} <span style="color:#9ca3af;">(${CAT_NAMES[i.cat] || ''})</span></span>
+            <strong style="color:#14532d;">${i.qty} 瓶</strong>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="padding-top:6px; border-top:1px solid #f3f4f6; display:flex; justify-content:flex-end; gap:6px;">
+        <button type="button" onclick="copyAdminOrderText('${String(o.id).replace(/'/g, "\'")}')" class="btn btn-gray btn-sm">📋 複製訂單文字</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function copyAdminOrderText(orderId) {
+  const o = adminAllOrders.find(x => x.id === orderId);
+  if (!o) return;
+  const text = formatOrderMessage({
+    orderId: o.id,
+    date: o.date,
+    customer: o.customer,
+    note: o.note,
+    items: o.items || [],
+    totalBottles: o.totalBottles || 0
+  });
+  try {
+    await copyTextToClipboard(text);
+    alert(`已複製訂貨單 ${o.id}（${o.customer}）文字。`);
+  } catch (e) {
+    alert('無法自動複製，請手動選取內容複製。');
+  }
+}
+
+function exportAdminFilteredOrdersCSV() {
+  const filtered = getFilteredAdminOrders();
+  if (filtered.length === 0) {
+    alert('目前沒有可匯出的訂單資料。');
+    return;
+  }
+  const rows = [['訂單單號', '客戶名稱', '訂購時間', '備註', '品號', '品名', '劑型分類', '數量(瓶)', '訂單總瓶數']];
+  filtered.forEach(o => {
+    (o.items || []).forEach(i => {
+      rows.push([
+        o.id || '',
+        o.customer || '',
+        o.date || '',
+        o.note || '',
+        i.code || '',
+        i.name || '',
+        CAT_NAMES[i.cat] || '',
+        i.qty || 0,
+        o.totalBottles || 0
+      ]);
+    });
+  });
+  const csvContent = '\uFEFF' + rows.map(r =>
+    r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(',')
+  ).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `全部客戶訂單匯出_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+}
+
+function openAdminModal() {
+  adminAuthenticated = false;
+  document.getElementById('admin-pass-input').value = '';
+  document.getElementById('admin-auth-error').classList.add('hidden');
+  document.getElementById('admin-auth-panel').classList.remove('hidden');
+  document.getElementById('admin-manage-panel').classList.add('hidden');
+  document.getElementById('admin-modal').classList.remove('hidden');
+}
+
+function closeAdminModal() {
+  adminAuthenticated = false;
+  document.getElementById('admin-modal').classList.add('hidden');
+}
+
+async function verifyAdminPass() {
+  const input = document.getElementById('admin-pass-input').value;
+  const errEl = document.getElementById('admin-auth-error');
+  const expectedHash = await getAdminPassHash();
+  if (hashPin(input) !== expectedHash) {
+    errEl.textContent = '管理者密碼不正確。';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  errEl.classList.add('hidden');
+  adminAuthenticated = true;
+  document.getElementById('admin-auth-panel').classList.add('hidden');
+  document.getElementById('admin-manage-panel').classList.remove('hidden');
+  switchAdminTab('accounts');
+  document.getElementById('admin-api-url').value = getApiUrl();
+  document.getElementById('admin-line-target-hint').value = await loadCompanyLineHintFromSource();
+  updateSyncBadges();
+  await refreshAdminAccounts();
+}
+
+async function refreshAdminAccounts() {
+  const listEl = document.getElementById('admin-account-list');
+  listEl.innerHTML = `<div style="padding:16px; text-align:center; font-size:12px; color:#6b7280;">載入中...</div>`;
+  try {
+    await fetchAuthMap();
+    renderAdminAccountList();
+  } catch (e) {
+    listEl.innerHTML = `<div style="padding:16px; text-align:center; font-size:12px; color:#dc2626;">讀取客戶清單失敗：${e.message}</div>`;
+  }
+}
+
+async function saveAdminCustomerAccount(event) {
+  event.preventDefault();
+  if (!adminAuthenticated) return;
+  const name = document.getElementById('admin-cust-name').value.trim();
+  const pin = document.getElementById('admin-cust-pin').value;
+  if (!name || !pin || pin.length < 4) return;
+
+  const btn = document.getElementById('admin-save-cust-btn');
+  btn.disabled = true;
+  btn.textContent = '儲存中...';
+
+  try {
+    const prevActive = cachedAuthMap[name] ? cachedAuthMap[name].active !== false : true;
+    const record = {
+      name,
+      pinHash: hashPin(pin),
+      active: prevActive,
+      updatedAt: new Date().toISOString()
+    };
+
+    if (isCloudMode()) {
+      await apiPost({ action: 'saveAccount', ...record });
+      cachedAuthMap[name] = { pinHash: record.pinHash, active: record.active, updatedAt: record.updatedAt };
+    } else {
+      const authMap = getAuthMapLocal();
+      authMap[name] = { pinHash: record.pinHash, active: record.active, updatedAt: record.updatedAt };
+      saveAuthMapLocal(authMap);
+      cachedAuthMap = authMap;
+    }
+
+    document.getElementById('admin-cust-name').value = '';
+    document.getElementById('admin-cust-pin').value = '';
+    renderAdminAccountList();
+    alert(`已設定客戶帳號「${name}」與登入密碼。`);
+  } catch (e) {
+    alert(`儲存失敗：${e.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '儲存客戶帳號';
+  }
+}
+
+async function toggleCustomerActive(name) {
+  if (!adminAuthenticated) return;
+  if (!cachedAuthMap[name]) return;
+  const nextActive = cachedAuthMap[name].active === false ? true : false;
+  try {
+    if (isCloudMode()) {
+      await apiPost({
+        action: 'saveAccount',
+        name,
+        pinHash: cachedAuthMap[name].pinHash,
+        active: nextActive,
+        updatedAt: new Date().toISOString()
+      });
+      cachedAuthMap[name].active = nextActive;
+    } else {
+      const authMap = getAuthMapLocal();
+      if (!authMap[name]) return;
+      authMap[name].active = nextActive;
+      saveAuthMapLocal(authMap);
+      cachedAuthMap = authMap;
+    }
+    renderAdminAccountList();
+  } catch (e) {
+    alert(`更新狀態失敗：${e.message}`);
+  }
+}
+
+async function deleteCustomerAccount(name) {
+  if (!adminAuthenticated) return;
+  if (!confirm(`確定要刪除客戶帳號「${name}」嗎？\n※ 注意：系統將同步刪除「${name}」的所有訂單紀錄與暫存購物車，且無法復原！`)) return;
+  try {
+    if (isCloudMode()) {
+      await apiPost({ action: 'deleteAccount', name, deleteOrders: true });
+      delete cachedAuthMap[name];
+    } else {
+      const authMap = getAuthMapLocal();
+      delete authMap[name];
+      saveAuthMapLocal(authMap);
+      cachedAuthMap = authMap;
+    }
+    // 同步清除本機儲存中該客戶的訂單紀錄與購物車
+    const ordersKey = getUserStorageKey(name, 'orders');
+    const cartKey = getUserStorageKey(name, 'cart');
+    safeStorageRemove('local', ordersKey);
+    safeStorageRemove('local', cartKey);
+
+    // 同步清除管理者訂單檢視快取中的該客戶訂單
+    adminAllOrders = (adminAllOrders || []).filter(o => o.customer !== name);
+
+    if (currentUser === name) {
+      logout();
+    } else {
+      populateAdminOrderCustomerFilter();
+      renderAdminAllOrders();
+    }
+    renderAdminAccountList();
+    alert(`已刪除客戶帳號「${name}」及其所有訂單紀錄。`);
+  } catch (e) {
+    alert(`刪除失敗：${e.message}`);
+  }
+}
+
+async function clearAllCustomersAndOrders() {
+  if (!adminAuthenticated) return;
+  if (!confirm('確定要清除目前「所有」已建立的客戶名單與訂單紀錄嗎？\n※ 此操作無法復原，確定要執行嗎？')) return;
+  try {
+    if (isCloudMode()) {
+      await apiPost({ action: 'clearAllData' });
+    }
+    // 清除本機儲存中所有客戶帳號與訂單/購物車
+    safeStorageRemove('local', AUTH_KEY);
+    const keysToRemove = [];
+    try {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const k = window.localStorage.key(i);
+        if (k && /^tcm_.*_(orders|cart)_20270101$/.test(k)) {
+          keysToRemove.push(k);
+        }
+      }
+    } catch (e) {}
+    keysToRemove.forEach(k => safeStorageRemove('local', k));
+
+    Object.keys(memoryStore).forEach(mk => {
+      if (mk.startsWith('local:')) {
+        const rawKey = mk.slice(6);
+        if (rawKey === AUTH_KEY || /^tcm_.*_(orders|cart)_20270101$/.test(rawKey)) {
+          delete memoryStore[mk];
+        }
+      }
+    });
+
+    cachedAuthMap = {};
+    adminAllOrders = [];
+    if (currentUser) {
+      logout();
+    }
+    renderAdminAccountList();
+    populateAdminOrderCustomerFilter();
+    renderAdminAllOrders();
+    alert('已清除目前所有客戶名單與訂單紀錄！');
+  } catch (e) {
+    alert(`清除失敗：${e.message}`);
+  }
+}
+
+async function changeAdminPassword() {
+  if (!adminAuthenticated) return;
+  const nextPass = document.getElementById('new-admin-pass').value;
+  if (!nextPass || nextPass.length < 4) {
+    alert('新管理者密碼至少需 4 位。');
+    return;
+  }
+  const newHash = hashPin(nextPass);
+  try {
+    if (isCloudMode()) {
+      await apiPost({ action: 'saveAdminPassHash', adminPassHash: newHash });
+    }
+    safeStorageSet('local', ADMIN_PASS_KEY, newHash);
+    document.getElementById('new-admin-pass').value = '';
+    alert('管理者密碼已更新。');
+  } catch (e) {
+    alert(`更新管理者密碼失敗：${e.message}`);
+  }
+}
+
+function renderAdminAccountList() {
+  const names = Object.keys(cachedAuthMap);
+  const listEl = document.getElementById('admin-account-list');
+
+  if (names.length === 0) {
+    listEl.innerHTML = `<div style="padding:16px; text-align:center; font-size:12px; color:#9ca3af;">尚未設定任何客戶帳號，請於上方新增。</div>`;
+    return;
+  }
+
+  listEl.innerHTML = names.map(name => {
+    const isActive = cachedAuthMap[name].active !== false;
+    const escaped = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    return `
+      <div class="row-between" style="padding:10px 12px; border-bottom:1px solid #f3f4f6; font-size:12px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <strong style="font-size:14px;">${name}</strong>
+          <span style="padding:2px 8px; border-radius:999px; font-weight:700; ${isActive ? 'background:#dcfce7; color:#166534;' : 'background:#e5e7eb; color:#4b5563;'}">
+            ${isActive ? '已啟用' : '已停用'}
+          </span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" onclick="prefillAdminEdit('${escaped}')" class="btn btn-gray btn-sm">重設密碼</button>
+          <button type="button" onclick="toggleCustomerActive('${escaped}')" class="btn btn-amber btn-sm">${isActive ? '停用' : '啟用'}</button>
+          <button type="button" onclick="deleteCustomerAccount('${escaped}')" class="btn btn-red btn-sm">刪除</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function prefillAdminEdit(name) {
+  document.getElementById('admin-cust-name').value = name;
+  document.getElementById('admin-cust-pin').focus();
+}
+
+function initLoginScreen() {
+  updateSyncBadges();
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('main-app').classList.add('hidden');
+  document.getElementById('login-error').classList.add('hidden');
+}
+
+async function handleLogin(event) {
+  event.preventDefault();
+  const name = document.getElementById('login-customer-input').value.trim();
+  const pin = document.getElementById('login-pin-input').value;
+  const errEl = document.getElementById('login-error');
+  const btn = document.getElementById('login-submit-btn');
+
+  if (!name) {
+    errEl.textContent = '請輸入客戶 / 診所帳號。';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (!pin || pin.length < 4) {
+    errEl.textContent = '請輸入至少 4 位登入密碼。';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '驗證登入中...';
+  errEl.classList.add('hidden');
+
+  try {
+    const authMap = await fetchAuthMap();
+    const account = authMap[name];
+
+    if (!account) {
+      errEl.textContent = '此客戶帳號尚未由管理者設定，請聯繫管理者建立帳號。';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (account.active === false) {
+      errEl.textContent = '此客戶帳號目前為停用狀態，請聯繫管理者。';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (account.pinHash !== hashPin(pin)) {
+      errEl.textContent = '客戶登入密碼不正確，請重新確認。';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    safeStorageSet('session', SESSION_KEY, name);
+    await enterSystem(name);
+  } catch (e) {
+    errEl.textContent = `連線驗證失敗：${e.message}`;
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '登入並進入訂貨系統';
+  }
+}
+
+function logout() {
+  safeStorageRemove('session', SESSION_KEY);
+  currentUser = null;
+  cart = {};
+  orders = [];
+  latestSubmittedOrderId = null;
+  document.getElementById('login-pin-input').value = '';
+  initLoginScreen();
+}
+
+async function reloadOrdersFromSource() {
+  if (!currentUser) return;
+  if (isCloudMode()) {
+    try {
+      const res = await apiGet('getOrders', { customer: currentUser });
+      orders = Array.isArray(res.orders) ? res.orders : [];
+    } catch (e) {
+      alert(`同步歷史訂單失敗：${e.message}`);
+    }
+  } else {
+    try {
+      orders = JSON.parse(safeStorageGet('local', getUserStorageKey(currentUser, 'orders')) || '[]');
+    } catch (e) {
+      orders = [];
+    }
+  }
+  renderHistory();
+}
+
+async function enterSystem(customerName) {
+  currentUser = customerName;
+  updateSyncBadges();
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('main-app').classList.remove('hidden');
+  document.getElementById('latest-order-share-card').classList.add('hidden');
+
+  document.getElementById('current-user-badge').textContent = `客戶：${currentUser}`;
+  document.getElementById('customer-name').value = currentUser;
+  document.getElementById('history-owner-title').textContent = `${currentUser} 的`;
+
+  try {
+    cart = JSON.parse(safeStorageGet('local', getUserStorageKey(currentUser, 'cart')) || '{}');
+  } catch (e) {
+    cart = {};
+  }
+  document.getElementById('order-note').value = '';
+
+  await loadCompanyLineHintFromSource();
+  renderLineHintBanner();
+  initCatalogFilters();
+  renderCatalog();
+  updateCartUI();
+  await reloadOrdersFromSource();
+  switchTab('catalog');
+}
+
+function initCatalogFilters() {
+  const strokeSelect = document.getElementById('stroke-select');
+  if (strokeSelect.options.length > 1) return;
+  const strokes = [...new Set(CATALOG.map(i => i.stroke).filter(Boolean))];
+  strokes.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s; opt.textContent = s;
+    strokeSelect.appendChild(opt);
+  });
+}
+
+function saveCart() {
+  if (!currentUser) return;
+  safeStorageSet('local', getUserStorageKey(currentUser, 'cart'), JSON.stringify(cart));
+  updateCartUI();
+}
+
+function saveOrdersLocal() {
+  if (!currentUser) return;
+  safeStorageSet('local', getUserStorageKey(currentUser, 'orders'), JSON.stringify(orders));
+}
+
+function switchTab(tab) {
+  ['catalog', 'cart', 'history'].forEach(t => {
+    document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+    document.getElementById(`nav-${t}`).classList.toggle('tab-active', t === tab);
+  });
+  updateFloatingBar();
+  if (tab === 'cart') {
+    renderLineHintBanner();
+    updateCartUI();
+  }
+  if (tab === 'history') renderHistory();
+}
+
+function setCategory(cat) {
+  currentCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    const isMatch = String(btn.dataset.cat) === String(cat);
+    btn.className = isMatch ? 'cat-btn active' : 'cat-btn';
+  });
+  renderCatalog();
+}
+
+function renderCatalog() {
+  const kw = document.getElementById('search-input').value.trim().toLowerCase();
+  const strokeFilter = document.getElementById('stroke-select').value;
+  const hideSuspended = document.getElementById('hide-suspended').checked;
+
+  const filtered = CATALOG.filter(item => {
+    if (currentCategory !== 'ALL' && item.cat !== currentCategory) return false;
+    if (strokeFilter !== 'ALL' && item.stroke !== strokeFilter) return false;
+    if (hideSuspended && item.suspended) return false;
+    if (kw && !item.name.toLowerCase().includes(kw) && !item.code.toLowerCase().includes(kw)) return false;
+    return true;
+  });
+
+  document.getElementById('catalog-count').textContent = `顯示 ${filtered.length} 項商品（20270101價格表來源）`;
+  const container = document.getElementById('catalog-list');
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="card" style="text-align:center; color:#9ca3af; font-size:13px; padding:28px;">20270101 價格表中查無此品項，請確認品號或品名。</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map(item => {
+    const qty = cart[item.code] || 0;
+    const isSelected = qty > 0;
+    return `
+      <div class="item-card ${isSelected ? 'selected' : ''}">
+        <div style="min-width:0; flex:1;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:11px; font-family:monospace; background:#f3f4f6; color:#4b5563; padding:2px 6px; border-radius:4px;">${item.code}</span>
+            <strong style="font-size:15px;">${item.name}</strong>
+            <span style="font-size:11px; background:#dcfce7; color:#166534; padding:2px 6px; border-radius:4px;">${CAT_NAMES[item.cat]}</span>
+          </div>
+          ${item.note ? `<div style="font-size:12px; margin-top:4px; color:${item.suspended ? '#dc2626' : '#d97706'};">${item.note}</div>` : ''}
+        </div>
+
+        ${item.suspended
+          ? `<span style="font-size:12px; background:#e5e7eb; color:#6b7280; padding:6px 10px; border-radius:8px; font-weight:600;">暫不生產</span>`
+          : `<div class="qty-box">
+              <button type="button" onclick="changeQty('${item.code}', -1)" class="qty-btn btn-gray">－</button>
+              <input type="number" min="0" value="${qty}" onchange="setQty('${item.code}', this.value)" class="qty-input" />
+              <button type="button" onclick="changeQty('${item.code}', 1)" class="qty-btn btn-green">＋</button>
+            </div>`
+        }
+      </div>
+    `;
+  }).join('');
+}
+
+function changeQty(code, delta) {
+  const next = Math.max(0, (cart[code] || 0) + delta);
+  if (next === 0) delete cart[code];
+  else cart[code] = next;
+  saveCart();
+  renderCatalog();
+}
+
+function setQty(code, val) {
+  const num = parseInt(val, 10);
+  if (isNaN(num) || num <= 0) delete cart[code];
+  else cart[code] = num;
+  saveCart();
+  renderCatalog();
+}
+
+function clearCart() {
+  if (!confirm('確定要清空目前所有已選品項嗎？')) return;
+  cart = {};
+  saveCart();
+  renderCatalog();
+}
+
+function getCartDetails() {
+  return Object.entries(cart)
+    .map(([code, qty]) => {
+      const item = CATALOG.find(i => i.code === code);
+      return item ? { ...item, qty } : null;
+    })
+    .filter(Boolean);
+}
+
+function updateFloatingBar() {
+  const details = getCartDetails();
+  const totalTypes = details.length;
+  const totalBottles = details.reduce((s, i) => s + i.qty, 0);
+  document.getElementById('header-badge').textContent = totalBottles;
+
+  const isCatalogView = !document.getElementById('view-catalog').classList.contains('hidden');
+  const bar = document.getElementById('floating-bar');
+  if (isCatalogView && totalTypes > 0) {
+    document.getElementById('float-types').textContent = totalTypes;
+    document.getElementById('float-bottles').textContent = totalBottles;
+    bar.classList.remove('hidden');
+  } else {
+    bar.classList.add('hidden');
+  }
+}
+
+function updateCartUI() {
+  updateFloatingBar();
+  const details = getCartDetails();
+  const listEl = document.getElementById('cart-items');
+  const summaryEl = document.getElementById('cart-summary');
+  const submitBox = document.getElementById('submit-order-box');
+
+  if (details.length === 0) {
+    listEl.innerHTML = `<p style="padding:24px 0; text-align:center; color:#9ca3af; font-size:13px; margin:0;">尚未選擇任何藥品，請先至「1. 選擇品項」加入數量。</p>`;
+    summaryEl.innerHTML = '';
+    submitBox.classList.add('hidden');
+    return;
+  }
+
+  listEl.innerHTML = details.map(item => `
+    <div class="row-between" style="padding:10px 0; border-bottom:1px solid #f3f4f6;">
+      <div>
+        <span style="font-size:12px; font-family:monospace; color:#6b7280; margin-right:4px;">${item.code}</span>
+        <strong style="font-size:14px;">${item.name}</strong>
+        <span style="font-size:12px; color:#9ca3af;">(${CAT_NAMES[item.cat]})</span>
+      </div>
+      <div class="qty-box">
+        <button type="button" onclick="changeQty('${item.code}', -1)" class="qty-btn btn-gray" style="width:26px; height:26px; font-size:14px;">－</button>
+        <span style="width:28px; text-align:center; font-weight:700; font-size:14px; color:#166534;">${item.qty}</span>
+        <button type="button" onclick="changeQty('${item.code}', 1)" class="qty-btn btn-green" style="width:26px; height:26px; font-size:14px;">＋</button>
+      </div>
+    </div>
+  `).join('');
+
+  const totalBottles = details.reduce((s, i) => s + i.qty, 0);
+  summaryEl.innerHTML = `<span>合計：共 ${details.length} 項藥品</span><span style="color:#166534; font-size:16px;">總計 ${totalBottles} 瓶</span>`;
+  submitBox.classList.remove('hidden');
+}
+
+async function submitOrderToHistory() {
+  if (!currentUser) return;
+  const details = getCartDetails();
+  if (details.length === 0) return;
+
+  const btn = document.getElementById('submit-order-btn');
+  btn.disabled = true;
+  btn.textContent = '建立訂貨單中...';
+
+  const now = new Date();
+  const orderId = 'ORD-' + now.toISOString().slice(0,10).replace(/-/g,'') + '-' + String(Math.floor(100 + Math.random()*900));
+  const orderObj = {
+    id: orderId,
+    date: now.toLocaleString('zh-TW', { hour12: false }),
+    customer: currentUser,
+    note: document.getElementById('order-note').value.trim(),
+    items: details.map(i => ({ code: i.code, name: i.name, cat: i.cat, qty: i.qty })),
+    totalBottles: details.reduce((s, i) => s + i.qty, 0),
+    status: '已建立訂單'
+  };
+
+  try {
+    if (isCloudMode()) {
+      await apiPost({ action: 'createOrder', order: orderObj });
+    } else {
+      const next = [orderObj, ...orders];
+      orders = next;
+      saveOrdersLocal();
+    }
+    if (isCloudMode()) {
+      orders.unshift(orderObj);
+    }
+    renderHistory();
+    latestSubmittedOrderId = orderId;
+
+    const msgText = formatOrderMessage({
+      orderId: orderObj.id,
+      date: orderObj.date,
+      customer: orderObj.customer,
+      note: orderObj.note,
+      items: orderObj.items,
+      totalBottles: orderObj.totalBottles
+    });
+    document.getElementById('latest-order-title').textContent = `單號 ${orderObj.id}（共 ${orderObj.items.length} 項 / ${orderObj.totalBottles} 瓶）`;
+    document.getElementById('latest-order-text-preview').textContent = msgText;
+    document.getElementById('latest-order-share-card').classList.remove('hidden');
+
+    cart = {};
+    saveCart();
+    document.getElementById('order-note').value = '';
+    renderCatalog();
+    updateCartUI();
+  } catch (e) {
+    alert(`建立訂單失敗：${e.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '建立訂貨單並存入我的紀錄';
+  }
+}
+
+function renderHistory() {
+  const container = document.getElementById('history-list');
+  if (orders.length === 0) {
+    container.innerHTML = `<div class="card" style="text-align:center; color:#9ca3af; font-size:13px; padding:28px;">${currentUser} 目前尚無歷史訂貨紀錄。</div>`;
+    return;
+  }
+
+  container.innerHTML = orders.map(o => `
+    <div class="card stack">
+      <div class="row-between" style="flex-wrap:wrap; padding-bottom:8px; border-bottom:1px solid #f3f4f6;">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <strong>${o.id}</strong>
+            <span class="badge-green">${o.status || '已建立訂單'}</span>
+          </div>
+          <div style="font-size:12px; color:#9ca3af; margin-top:2px;">客戶：${o.customer} ｜ ${o.date}${o.note ? ` ｜ 備註：${o.note}` : ''}</div>
+        </div>
+        <strong style="font-size:14px; color:#166534;">${o.items.length} 項 / ${o.totalBottles} 瓶</strong>
+      </div>
+
+      <div style="font-size:12px; color:#374151; max-height:160px; overflow-y:auto;">
+        ${o.items.map(i => `
+          <div class="row-between" style="padding:3px 0;">
+            <span>[${i.code}] ${i.name} <span style="color:#9ca3af;">(${CAT_NAMES[i.cat] || ''})</span></span>
+            <strong style="color:#14532d;">${i.qty} 瓶</strong>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="padding-top:8px; border-top:1px solid #f3f4f6; display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end;">
+        <button type="button" onclick="copyOrderTextById('${o.id}')" class="btn btn-gray btn-sm">📋 複製文字</button>
+        <button type="button" onclick="sendOrderToLineById('${o.id}')" class="btn btn-line btn-sm">💬 傳送至 LINE</button>
+        <button type="button" onclick="reorder('${o.id}')" class="btn btn-green btn-sm">一鍵再訂一次</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function reorder(id) {
+  const o = orders.find(x => x.id === id);
+  if (!o) return;
+  o.items.forEach(i => { cart[i.code] = (cart[i.code] || 0) + i.qty; });
+  saveCart();
+  renderCatalog();
+  switchTab('cart');
+}
+
+function exportHistoryJSON() {
+  const blob = new Blob([JSON.stringify({ customer: currentUser, orders }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${currentUser}_訂貨紀錄_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+(async function bootstrap() {
+  testLocalStorage();
+  updateSyncBadges();
+  getAdminPassHashLocal();
+  const existingSession = safeStorageGet('session', SESSION_KEY);
+  if (existingSession) {
+    try {
+      const authMap = await fetchAuthMap();
+      if (authMap[existingSession] && authMap[existingSession].active !== false) {
+        await enterSystem(existingSession);
+        return;
+      }
+    } catch (e) {}
+  }
+  initLoginScreen();
+})();
+</script>
+</body>
+</html>
