@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>科學中藥線上訂貨系統（20270101價格表版｜雲端同步版）</title>
+  <title>Ver.20270101</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; padding: 0 0 90px 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: #f4f6f5; color: #1f2937; }
@@ -67,9 +67,9 @@
 
     <div class="login-card">
       <div style="text-align:center; margin-bottom:16px;">
-        <span class="badge-green">20270101 價格表（504項｜不顯示價格）</span>
-        <div style="margin-top:6px;"><span id="login-sync-badge" class="badge-amber">檢查儲存模式中...</span></div>
-        <h1 style="margin:8px 0 4px; font-size:20px; font-weight:700;">科學中藥線上訂貨系統</h1>
+        
+        
+        <h1 style="margin:8px 0 4px; font-size:20px; font-weight:700;">Ver.20270101</h1>
         <p style="margin:0; font-size:12px; color:#6b7280;">請使用管理者設定之客戶帳號登入；每位客戶僅能檢視自己的訂單紀錄</p>
       </div>
 
@@ -236,9 +236,9 @@
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <strong style="font-size:16px;">科學中藥線上訂貨系統</strong>
             <span id="current-user-badge" style="background:rgba(0,0,0,0.28); color:#fde047; font-size:12px; font-weight:700; padding:2px 10px; border-radius:999px;"></span>
-            <span id="header-sync-badge" class="badge-amber">本機模式</span>
+            
           </div>
-          <div style="font-size:12px; color:#bbf7d0;">僅限 20270101 價格表品項（共504項｜不顯示價格）</div>
+          
         </div>
         <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
           <button type="button" onclick="switchTab('cart')" class="btn btn-sm" style="background:#15803d; color:#fff;">
@@ -639,8 +639,7 @@ function formatOrderMessage({ orderId, date, customer, note, items, totalBottles
   lines.push('--------------------');
 
   items.forEach((item, idx) => {
-    const catLabel = CAT_NAMES[item.cat] ? ` (${CAT_NAMES[item.cat]})` : '';
-    lines.push(`${idx + 1}. [${item.code}] ${item.name}${catLabel} × ${item.qty} 瓶`);
+    lines.push(`${idx + 1}. [${item.code}] ${item.name} × ${item.qty} 瓶`);
   });
 
   lines.push('--------------------');
@@ -1458,7 +1457,7 @@ function renderCatalog() {
     return true;
   });
 
-  document.getElementById('catalog-count').textContent = `顯示 ${filtered.length} 項商品（20270101價格表來源）`;
+  document.getElementById('catalog-count').textContent = `顯示 ${filtered.length} 項商品`;
   const container = document.getElementById('catalog-list');
 
   if (filtered.length === 0) {
@@ -1475,7 +1474,7 @@ function renderCatalog() {
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span style="font-size:11px; font-family:monospace; background:#f3f4f6; color:#4b5563; padding:2px 6px; border-radius:4px;">${item.code}</span>
             <strong style="font-size:15px;">${item.name}</strong>
-            <span style="font-size:11px; background:#dcfce7; color:#166534; padding:2px 6px; border-radius:4px;">${CAT_NAMES[item.cat]}</span>
+            
           </div>
           ${item.note ? `<div style="font-size:12px; margin-top:4px; color:${item.suspended ? '#dc2626' : '#d97706'};">${item.note}</div>` : ''}
         </div>
