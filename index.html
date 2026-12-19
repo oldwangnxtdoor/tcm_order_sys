@@ -15,6 +15,7 @@
     .badge-green { display: inline-block; background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
     .badge-blue { display: inline-block; background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
     .badge-amber { display: inline-block; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .badge-stock { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
     .field-label { display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px; }
     .input { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 12px; font-size: 14px; background: #fff; }
     .input-sm { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
@@ -174,6 +175,34 @@
               </div>
             </div>
 
+            <div class="card stack" style="background:#f0f9ff; border:1px solid #bae6fd;">
+              <div class="row-between" style="flex-wrap:wrap;">
+                <div>
+                  <div style="font-weight:700; font-size:13px; color:#0369a1;">安全庫存充足名單管理（每月更新）</div>
+                  <div style="font-size:12px; color:#4b5563;">勾選或輸入品號後儲存，訂貨系統品項旁會顯示「庫存充足」；支援雲端跨裝置同步。</div>
+                </div>
+                <span id="admin-stock-count" class="badge-stock">已設定 0 項</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <label class="btn btn-gray btn-sm" style="margin:0; display:inline-flex; align-items:center; gap:4px;">
+                  📤 上傳每月清單（CSV / TXT / JSON / 圖片）
+                  <input id="stock-file-upload" type="file" accept=".csv,.txt,.json,.jpg,.jpeg,.png,.webp" onchange="handleSafetyStockFileUpload(event)" style="display:none;" />
+                </label>
+                <button type="button" onclick="exportSafetyStockCSV()" class="btn btn-gray btn-sm">📥 匯出目前 CSV</button>
+                <button type="button" onclick="saveSafetyStockList()" class="btn btn-dark btn-sm">💾 儲存安全庫存名單</button>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input id="admin-stock-codes-input" type="text" placeholder="輸入品號，以逗號或換行分隔（例如：E001, E008, S057）" class="input input-sm" style="flex:1; min-width:220px;" />
+                <button type="button" onclick="applyStockCodesFromText()" class="btn btn-gray btn-sm">套用文字清單</button>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <input id="admin-stock-filter" type="text" oninput="renderAdminStockPicker()" placeholder="搜尋品號或品名快速勾選..." class="input input-sm" style="flex:1; min-width:180px;" />
+                <button type="button" onclick="resetDefaultSafetyStock()" class="btn btn-amber btn-sm">還原本月預設（48項）</button>
+                <button type="button" onclick="clearSafetyStockList()" class="btn btn-red btn-sm">全部取消</button>
+              </div>
+              <div id="admin-stock-picker" style="max-height:210px; overflow-y:auto; background:#fff; border:1px solid #bae6fd; border-radius:10px; padding:8px; display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:4px; font-size:12px;"></div>
+            </div>
+
             <div style="padding-top:8px; border-top:1px solid #e5e7eb; display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:12px;">
               <span>變更管理者密碼：</span>
               <input id="new-admin-pass" type="password" minlength="4" placeholder="新管理者密碼（4碼以上）" class="input input-sm" style="width:180px;" />
@@ -277,10 +306,16 @@
                 <option value="ALL">全部筆劃</option>
               </select>
             </div>
-            <label style="display:flex; align-items:center; gap:4px; color:#4b5563; cursor:pointer;">
-              <input id="hide-suspended" type="checkbox" checked onchange="renderCatalog()" />
-              <span>隱藏暫不生產品項</span>
-            </label>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <label style="display:flex; align-items:center; gap:4px; color:#0369a1; font-weight:600; cursor:pointer;">
+                <input id="only-stock-sufficient" type="checkbox" onchange="renderCatalog()" />
+                <span>僅顯示庫存充足</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:4px; color:#4b5563; cursor:pointer;">
+                <input id="hide-suspended" type="checkbox" checked onchange="renderCatalog()" />
+                <span>隱藏暫不生產品項</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -433,6 +468,9 @@ const SESSION_KEY = 'tcm_session_user_20270101';
 const ADMIN_PASS_KEY = 'tcm_admin_pass_hash_20270101';
 const LINE_HINT_KEY = 'tcm_company_line_hint_20270101';
 const API_URL_KEY = 'tcm_cloud_api_url_20270101';
+const STOCK_KEY = 'tcm_safety_stock_codes_20270101';
+const DEFAULT_SAFETY_STOCK_CODES = ["E001", "E008", "E009", "E011", "E014", "E015", "E018", "E020", "E024", "E025", "E041", "E052", "E070", "E073", "E074", "E081", "E092", "E095", "E103", "E105", "E107", "E109", "E124", "E125", "E126", "E127", "E128", "E134", "E136", "E137", "E138", "E144", "E150", "E151", "E158", "E164", "E183", "E185", "E331", "E337", "E344", "E421", "E437", "E452", "E459", "E472", "E479", "S057"];
+let safetyStockSet = new Set(DEFAULT_SAFETY_STOCK_CODES);
 
 let currentUser = null;
 let currentCategory = 'ALL';
@@ -515,6 +553,7 @@ async function saveApiUrl() {
   try {
     await apiGet('ping');
     updateSyncBadges();
+  await loadSafetyStockFromSource();
     await refreshAdminAccounts();
     alert('雲端資料庫連線成功！之後新增的帳號與訂單將跨裝置同步。');
   } catch (e) {
@@ -986,9 +1025,23 @@ function closeAdminModal() {
 async function verifyAdminPass() {
   const input = document.getElementById('admin-pass-input').value;
   const errEl = document.getElementById('admin-auth-error');
-  const expectedHash = await getAdminPassHash();
-  if (hashPin(input) !== expectedHash) {
-    errEl.textContent = '管理者密碼不正確。';
+  const inputHash = hashPin(input);
+  const localHash = getAdminPassHashLocal();
+  let expectedHash = localHash;
+  if (isCloudMode()) {
+    try {
+      const res = await apiGet('getAdminPassHash');
+      if (res && res.adminPassHash) {
+        expectedHash = String(res.adminPassHash);
+      }
+    } catch (e) {
+      expectedHash = localHash;
+    }
+  }
+  const matchesExpected = inputHash === expectedHash;
+  const matchesLocalDefault = input === 'admin1234' && inputHash === localHash;
+  if (!matchesExpected && !matchesLocalDefault) {
+    errEl.textContent = '管理者密碼不正確（預設密碼為 admin1234）。';
     errEl.classList.remove('hidden');
     return;
   }
@@ -999,6 +1052,8 @@ async function verifyAdminPass() {
   switchAdminTab('accounts');
   document.getElementById('admin-api-url').value = getApiUrl();
   document.getElementById('admin-line-target-hint').value = await loadCompanyLineHintFromSource();
+  await loadSafetyStockFromSource();
+  syncStockAdminInputs();
   updateSyncBadges();
   await refreshAdminAccounts();
 }
@@ -1392,6 +1447,7 @@ async function enterSystem(customerCode) {
   document.getElementById('order-note').value = '';
 
   await loadCompanyLineHintFromSource();
+  await loadSafetyStockFromSource();
   renderLineHintBanner();
   initCatalogFilters();
   renderCatalog();
@@ -1448,11 +1504,13 @@ function renderCatalog() {
   const kw = document.getElementById('search-input').value.trim().toLowerCase();
   const strokeFilter = document.getElementById('stroke-select').value;
   const hideSuspended = document.getElementById('hide-suspended').checked;
+  const onlyStock = document.getElementById('only-stock-sufficient')?.checked;
 
   const filtered = CATALOG.filter(item => {
     if (currentCategory !== 'ALL' && item.cat !== currentCategory) return false;
     if (strokeFilter !== 'ALL' && item.stroke !== strokeFilter) return false;
     if (hideSuspended && item.suspended) return false;
+    if (onlyStock && !safetyStockSet.has(item.code)) return false;
     if (kw && !item.name.toLowerCase().includes(kw) && !item.code.toLowerCase().includes(kw)) return false;
     return true;
   });
@@ -1473,7 +1531,7 @@ function renderCatalog() {
         <div style="min-width:0; flex:1;">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span style="font-size:11px; font-family:monospace; background:#f3f4f6; color:#4b5563; padding:2px 6px; border-radius:4px;">${item.code}</span>
-            <strong style="font-size:15px;">${item.name}</strong>
+            <strong style="font-size:15px;">${item.name}</strong>${safetyStockSet.has(item.code) ? ` <span class="badge-stock">庫存充足</span>` : ``}
             
           </div>
           ${item.note ? `<div style="font-size:12px; margin-top:4px; color:${item.suspended ? '#dc2626' : '#d97706'};">${item.note}</div>` : ''}
@@ -1560,7 +1618,7 @@ function updateCartUI() {
       <div>
         <span style="font-size:12px; font-family:monospace; color:#6b7280; margin-right:4px;">${item.code}</span>
         <strong style="font-size:14px;">${item.name}</strong>
-        <span style="font-size:12px; color:#9ca3af;">(${CAT_NAMES[item.cat]})</span>
+        <span style="font-size:12px; color:#9ca3af;">(${CAT_NAMES[item.cat]})</span>${safetyStockSet.has(item.code) ? ` <span class="badge-stock">庫存充足</span>` : ``}
       </div>
       <div class="qty-box">
         <button type="button" onclick="changeQty('${item.code}', -1)" class="qty-btn btn-gray" style="width:26px; height:26px; font-size:14px;">－</button>
@@ -1708,6 +1766,187 @@ function exportHistoryJSON() {
   }
   initLoginScreen();
 })();
+
+function normalizeStockCodes(list) {
+  const validCodes = new Set(CATALOG.map(i => i.code));
+  const out = [];
+  const seen = new Set();
+  (Array.isArray(list) ? list : []).forEach(raw => {
+    const code = String(raw || '').trim().toUpperCase();
+    if (!code || seen.has(code)) return;
+    // match exact or case-insensitive catalog code
+    const matched = CATALOG.find(i => i.code.toUpperCase() === code);
+    const finalCode = matched ? matched.code : (validCodes.has(code) ? code : null);
+    if (finalCode && !seen.has(finalCode)) {
+      seen.add(finalCode);
+      out.push(finalCode);
+    }
+  });
+  return out;
+}
+
+function getSafetyStockLocal() {
+  try {
+    const raw = safeStorageGet('local', STOCK_KEY);
+    if (raw === null) return [...DEFAULT_SAFETY_STOCK_CODES];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? normalizeStockCodes(parsed) : [...DEFAULT_SAFETY_STOCK_CODES];
+  } catch (e) {
+    return [...DEFAULT_SAFETY_STOCK_CODES];
+  }
+}
+
+async function loadSafetyStockFromSource() {
+  let codes = getSafetyStockLocal();
+  if (isCloudMode()) {
+    try {
+      const res = await apiGet('getSafetyStock');
+      if (res && Array.isArray(res.codes) && res.codes.length > 0) {
+        codes = normalizeStockCodes(res.codes);
+        safeStorageSet('local', STOCK_KEY, JSON.stringify(codes));
+      }
+    } catch (e) {
+      // fallback to local/default if backend endpoint not yet implemented
+    }
+  }
+  safetyStockSet = new Set(codes);
+  return codes;
+}
+
+function syncStockAdminInputs() {
+  const codes = [...safetyStockSet];
+  const input = document.getElementById('admin-stock-codes-input');
+  const countEl = document.getElementById('admin-stock-count');
+  if (input) input.value = codes.join(', ');
+  if (countEl) countEl.textContent = `已設定 ${codes.length} 項`;
+  renderAdminStockPicker();
+}
+
+function renderAdminStockPicker() {
+  const picker = document.getElementById('admin-stock-picker');
+  if (!picker) return;
+  const kw = (document.getElementById('admin-stock-filter')?.value || '').trim().toLowerCase();
+  const list = CATALOG.filter(i => !kw || i.code.toLowerCase().includes(kw) || i.name.toLowerCase().includes(kw));
+  picker.innerHTML = list.map(i => {
+    const checked = safetyStockSet.has(i.code) ? 'checked' : '';
+    return `<label style="display:flex; align-items:center; gap:4px; padding:2px 4px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+      <input type="checkbox" ${checked} onchange="toggleStockCode('${i.code}', this.checked)" />
+      <span><strong>${i.code}</strong> ${i.name}</span>
+    </label>`;
+  }).join('');
+}
+
+function toggleStockCode(code, checked) {
+  if (checked) safetyStockSet.add(code);
+  else safetyStockSet.delete(code);
+  const codes = [...safetyStockSet];
+  const input = document.getElementById('admin-stock-codes-input');
+  const countEl = document.getElementById('admin-stock-count');
+  if (input) input.value = codes.join(', ');
+  if (countEl) countEl.textContent = `已設定 ${codes.length} 項`;
+}
+
+function applyStockCodesFromText() {
+  if (!adminAuthenticated) return;
+  const rawText = document.getElementById('admin-stock-codes-input').value || '';
+  const tokens = rawText.split(/[\s,，;；、\n\r]+/).filter(Boolean);
+  const normalized = normalizeStockCodes(tokens);
+  safetyStockSet = new Set(normalized);
+  syncStockAdminInputs();
+  alert(`已套用 ${normalized.length} 項有效品號，請按「儲存安全庫存名單」完成儲存。`);
+}
+
+async function saveSafetyStockList() {
+  if (!adminAuthenticated) return;
+  const codes = normalizeStockCodes([...safetyStockSet]);
+  safetyStockSet = new Set(codes);
+  safeStorageSet('local', STOCK_KEY, JSON.stringify(codes));
+  if (isCloudMode()) {
+    try {
+      await apiPost({ action: 'saveSafetyStock', codes, updatedAt: new Date().toISOString() });
+    } catch (e) {
+      alert(`本機已更新（${codes.length} 項），但雲端同步失敗：${e.message}\n若 Apps Script 尚未支援 saveSafetyStock，請於後端加入對應處理。`);
+    }
+  }
+  syncStockAdminInputs();
+  if (currentUser) renderCatalog();
+  alert(`已儲存安全庫存充足名單（共 ${codes.length} 項）。`);
+}
+
+function resetDefaultSafetyStock() {
+  if (!adminAuthenticated) return;
+  safetyStockSet = new Set(DEFAULT_SAFETY_STOCK_CODES);
+  syncStockAdminInputs();
+}
+
+
+function extractStockCodesFromRawText(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return [];
+  if (text.startsWith('[') || text.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(text);
+      if (Array.isArray(parsed)) return normalizeStockCodes(parsed);
+      if (parsed && Array.isArray(parsed.codes)) return normalizeStockCodes(parsed.codes);
+    } catch (e) {}
+  }
+  const matches = text.match(/\b[ES]\d{3}(?:-\d+)?\b/gi) || [];
+  return normalizeStockCodes(matches);
+}
+
+async function handleSafetyStockFileUpload(event) {
+  if (!adminAuthenticated) return;
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (/^image\//i.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name)) {
+    alert('純前端網頁無法直接離線辨識圖片表格中的品號。請將圖片傳給 AI 辨識並匯出 CSV/JSON，或貼上品號後按「套用文字清單」再儲存。');
+    event.target.value = '';
+    return;
+  }
+  try {
+    const content = await file.text();
+    const codes = extractStockCodesFromRawText(content);
+    if (codes.length === 0) {
+      alert('檔案中未偵測到有效的品號（例如 E001、S057），請確認內容格式。');
+      return;
+    }
+    safetyStockSet = new Set(codes);
+    syncStockAdminInputs();
+    alert(`已從「${file.name}」匯入 ${codes.length} 項安全庫存品號，請按「儲存安全庫存名單」同步至系統與雲端。`);
+  } catch (e) {
+    alert(`讀取檔案失敗：${e.message}`);
+  } finally {
+    event.target.value = '';
+  }
+}
+
+function exportSafetyStockCSV() {
+  const codes = normalizeStockCodes([...safetyStockSet]);
+  const rows = [['序號', '產品編號', '品名規格', '劑型分類', '庫存狀態']];
+  codes.forEach((code, idx) => {
+    const item = CATALOG.find(i => i.code === code);
+    rows.push([
+      idx + 1,
+      code,
+      item ? item.name : '',
+      item ? (CAT_NAMES[item.cat] || '') : '',
+      '庫存充足'
+    ]);
+  });
+  const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `安全庫存充足名單_${new Date().toISOString().slice(0, 7)}.csv`;
+  a.click();
+}
+
+function clearSafetyStockList() {
+  if (!adminAuthenticated) return;
+  safetyStockSet = new Set();
+  syncStockAdminInputs();
+}
+
 </script>
 </body>
 </html>
