@@ -102,7 +102,7 @@
 
       <div class="modal-body stack">
         <div id="admin-auth-panel" class="card" style="background:#f9fafb; border:1px solid #e5e7eb;">
-          <p style="margin:0 0 8px; font-size:12px; font-weight:700;">請輸入管理者密碼以管理客戶帳號（預設密碼：<code style="background:#e5e7eb; padding:2px 6px; border-radius:4px;">admin1234</code>，可於下方變更）</p>
+          <p style="margin:0 0 8px; font-size:12px; font-weight:700;">請輸入管理者密碼以管理客戶帳號</p>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <input id="admin-pass-input" type="password" placeholder="請輸入管理者密碼" class="input input-sm" style="flex:1; min-width:180px;" />
             <button type="button" onclick="verifyAdminPass()" class="btn btn-green btn-sm">驗證進入</button>
@@ -669,7 +669,7 @@ function getUserStorageKey(customerName, suffix) {
 
 function formatOrderMessage({ orderId, date, customer, note, items, totalBottles }) {
   const lines = [
-    '【科學中藥訂貨單】',
+    '【仙豐科學中藥訂貨單】',
     orderId ? `單號：${orderId}` : '狀態：待建立訂貨單',
     `客戶：${customer || ''}`,
     `時間：${date || new Date().toLocaleString('zh-TW', { hour12: false })}`
