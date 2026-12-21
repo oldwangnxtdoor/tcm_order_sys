@@ -1720,7 +1720,7 @@ function updateCartUI() {
       </div>
       <div class="qty-box">
         <button type="button" onclick="changeQty('${item.code}', -1)" class="qty-btn btn-gray" style="width:26px; height:26px; font-size:14px;">－</button>
-        <span style="width:28px; text-align:center; font-weight:700; font-size:14px; color:#166534;">${item.qty}</span>
+        <input type="number" min="0" value="${item.qty}" onchange="setQty('${item.code}', this.value)" class="qty-input" style="width:52px; height:28px; padding:2px 4px; color:#166534;" aria-label="${item.name} 數量" />
         <button type="button" onclick="changeQty('${item.code}', 1)" class="qty-btn btn-green" style="width:26px; height:26px; font-size:14px;">＋</button>
       </div>
     </div>
