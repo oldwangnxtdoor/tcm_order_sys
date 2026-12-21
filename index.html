@@ -752,12 +752,35 @@ function getUserStorageKey(customerName, suffix) {
   return `tcm_${encodeURIComponent(customerName)}_${suffix}_20270101`;
 }
 
+function formatDateNumeric(dateInput) {
+  if (dateInput instanceof Date && !isNaN(dateInput)) {
+    const y = dateInput.getFullYear();
+    const m = String(dateInput.getMonth() + 1).padStart(2, '0');
+    const d = String(dateInput.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  const s = String(dateInput || '').trim();
+  if (!s) {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+  const isoMatch = s.match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+  if (isoMatch) {
+    return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+  }
+  const parsed = new Date(s);
+  if (!isNaN(parsed)) {
+    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+  }
+  return s.split(' ')[0];
+}
+
 function formatOrderMessage({ orderId, date, customer, note, items, totalBottles }) {
+  const numericDate = formatDateNumeric(date);
   const lines = [
     '【仙豐科學中藥訂貨單】',
-    orderId ? `單號：${orderId}` : '狀態：待建立訂貨單',
     `客戶：${customer || ''}`,
-    `時間：${date || new Date().toLocaleString('zh-TW', { hour12: false })}`
+    `日期：${numericDate}`
   ];
   if (note) lines.push(`備註：${note}`);
   lines.push('--------------------');
@@ -1832,7 +1855,7 @@ function renderHistory() {
             <strong>${escapeHtml(o.id)}</strong>
             <span class="badge-green">${escapeHtml(o.status || '已建立訂單')}</span>
           </div>
-          <div style="font-size:12px; color:#9ca3af; margin-top:2px;">客戶：${escapeHtml(o.customer)} ｜ ${escapeHtml(o.date)}${o.note ? ` ｜ 備註：${escapeHtml(o.note)}` : ''}</div>
+          <div style="font-size:12px; color:#9ca3af; margin-top:2px;">客戶：${escapeHtml(o.customer)} ｜ 日期：${escapeHtml(formatDateNumeric(o.date))}${o.note ? ` ｜ 備註：${escapeHtml(o.note)}` : ''}</div>
         </div>
         <strong style="font-size:14px; color:#166534;">${(o.items || []).length} 項 / ${Number(o.totalBottles) || 0} 瓶</strong>
       </div>
