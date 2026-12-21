@@ -62,6 +62,10 @@
   </style>
 </head>
 <body>
+  <div id="global-error-banner" class="hidden" style="position:fixed; top:0; left:0; right:0; z-index:90; background:#991b1b; color:#fff; padding:8px 14px; font-size:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+    <span id="global-error-text"></span>
+    <button type="button" onclick="document.getElementById('global-error-banner').classList.add('hidden')" style="background:rgba(255,255,255,0.2); border:none; color:#fff; border-radius:6px; padding:2px 8px; cursor:pointer; font-size:11px;">關閉</button>
+  </div>
 
   <div id="login-screen" class="login-bg">
     <button type="button" onclick="openAdminModal()" class="admin-top-btn">⚙️ 管理者帳號與雲端設定</button>
@@ -125,6 +129,7 @@
               <p style="margin:0 0 8px; font-size:12px; color:#4b5563;">填入已部署的 Google Apps Script 網址後，新增的客戶帳號與訂單會即時寫入 Google 試算表，讓不同電腦與手機共用同一份資料。</p>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <input id="admin-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="input input-sm" style="flex:1; min-width:220px;" />
+                <input id="admin-api-key" type="password" placeholder="選填：GAS 驗證金鑰 (apiKey)" class="input input-sm" style="width:200px;" />
                 <button type="button" onclick="saveApiUrl()" class="btn btn-dark btn-sm">儲存並測試連線</button>
                 <button type="button" onclick="clearApiUrl()" class="btn btn-gray btn-sm">改回本機模式</button>
               </div>
@@ -407,7 +412,7 @@
 
 <script>
 // 若您已部署 Google Apps Script，也可直接將網址填寫在下方引號中（所有開啟此檔案的裝置都會自動連線）
-const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxB4Cl38d_rVd4GL-JL_sjXjvIF7pvLSyIHE0NNxhGFp_xdgdI8woxgvadJZBTha_Hdrw/exec';
+const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbwBTSvtqanl6OiZk042gBmj04nlJddkS46z6F_HAco8nmbhnOI3brVxw099cUqXImwg/exec';
 
 const memoryStore = {};
 let localStorageAvailable = true;
@@ -443,6 +448,9 @@ function safeStorageSet(type, key, value) {
     return true;
   } catch (e) {
     memoryStore[`${type}:${key}`] = value;
+    if (type === 'local' && !isCloudMode()) {
+      showGlobalError('瀏覽器封鎖本機儲存，目前資料僅暫存在記憶體，重新整理後會消失。');
+    }
     return false;
   }
 }
@@ -468,6 +476,9 @@ const SESSION_KEY = 'tcm_session_user_20270101';
 const ADMIN_PASS_KEY = 'tcm_admin_pass_hash_20270101';
 const LINE_HINT_KEY = 'tcm_company_line_hint_20270101';
 const API_URL_KEY = 'tcm_cloud_api_url_20270101';
+const API_KEY_STORAGE = 'tcm_cloud_api_key_20270101';
+const DEFAULT_CLOUD_API_KEY = '';
+let isSubmittingOrder = false;
 const STOCK_KEY = 'tcm_safety_stock_codes_20270101';
 const DEFAULT_SAFETY_STOCK_CODES = ["E001", "E008", "E009", "E011", "E014", "E015", "E018", "E020", "E024", "E025", "E041", "E052", "E070", "E073", "E074", "E081", "E092", "E095", "E103", "E105", "E107", "E109", "E124", "E125", "E126", "E127", "E128", "E134", "E136", "E137", "E138", "E144", "E150", "E151", "E158", "E164", "E183", "E185", "E331", "E337", "E344", "E421", "E437", "E452", "E459", "E472", "E479", "S057"];
 let safetyStockSet = new Set(DEFAULT_SAFETY_STOCK_CODES);
@@ -479,6 +490,33 @@ let orders = [];
 let latestSubmittedOrderId = null;
 let adminAuthenticated = false;
 let cachedAuthMap = {};
+
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function showGlobalError(msg) {
+  const banner = document.getElementById('global-error-banner');
+  const txt = document.getElementById('global-error-text');
+  if (banner && txt) {
+    txt.textContent = `系統提示：${msg}`;
+    banner.classList.remove('hidden');
+  }
+}
+
+window.addEventListener('error', (ev) => {
+  if (ev && ev.message) showGlobalError(ev.message);
+});
+
+window.addEventListener('unhandledrejection', (ev) => {
+  const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : '非同步錯誤';
+  showGlobalError(reason);
+});
 
 function hashPin(str) {
   let h = 2166136261;
@@ -518,47 +556,91 @@ function updateSyncBadges() {
   }
 }
 
-async function apiGet(action, params = {}) {
-  const baseUrl = getApiUrl();
-  const qs = new URLSearchParams({ action, ...params }).toString();
-  const res = await fetch(`${baseUrl}?${qs}`, { method: 'GET' });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  if (data && data.ok === false) throw new Error(data.error || '雲端讀取失敗');
-  return data;
+function getApiKey() {
+  const saved = (safeStorageGet('local', API_KEY_STORAGE) || '').trim();
+  return saved || DEFAULT_CLOUD_API_KEY;
 }
 
-async function apiPost(payload) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function apiGet(action, params = {}, retries = 1) {
   const baseUrl = getApiUrl();
-  const res = await fetch(baseUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  if (data && data.ok === false) throw new Error(data.error || '雲端寫入失敗');
-  return data;
+  const apiKey = getApiKey();
+  const queryObj = { action, ...params };
+  if (apiKey) queryObj.apiKey = apiKey;
+  const qs = new URLSearchParams(queryObj).toString();
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetchWithTimeout(`${baseUrl}?${qs}`, { method: 'GET' }, 12000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data && data.ok === false) throw new Error(data.error || '雲端讀取失敗');
+      return data;
+    } catch (e) {
+      lastErr = e;
+      if (attempt < retries) await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+async function apiPost(payload, retries = 1) {
+  const baseUrl = getApiUrl();
+  const apiKey = getApiKey();
+  const bodyObj = apiKey ? { apiKey, ...payload } : payload;
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetchWithTimeout(baseUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(bodyObj)
+      }, 15000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data && data.ok === false) throw new Error(data.error || '雲端寫入失敗');
+      return data;
+    } catch (e) {
+      lastErr = e;
+      if (attempt < retries) await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
 }
 
 async function saveApiUrl() {
   if (!adminAuthenticated) return;
   const url = document.getElementById('admin-api-url').value.trim();
+  const apiKey = (document.getElementById('admin-api-key')?.value || '').trim();
   if (!url || !/^https:\/\/script\.google\.com\//i.test(url)) {
     alert('請輸入正確的 Google Apps Script Web App 網址（以 https://script.google.com/ 開頭）。');
     return;
   }
   const prevUrl = safeStorageGet('local', API_URL_KEY) || '';
+  const prevKey = safeStorageGet('local', API_KEY_STORAGE) || '';
   safeStorageSet('local', API_URL_KEY, url);
+  if (apiKey) safeStorageSet('local', API_KEY_STORAGE, apiKey);
+  else safeStorageRemove('local', API_KEY_STORAGE);
   try {
-    await apiGet('ping');
+    await apiGet('ping', {}, 0);
     updateSyncBadges();
-  await loadSafetyStockFromSource();
+    await loadSafetyStockFromSource();
     await refreshAdminAccounts();
     alert('雲端資料庫連線成功！之後新增的帳號與訂單將跨裝置同步。');
   } catch (e) {
     if (prevUrl) safeStorageSet('local', API_URL_KEY, prevUrl);
     else safeStorageRemove('local', API_URL_KEY);
+    if (prevKey) safeStorageSet('local', API_KEY_STORAGE, prevKey);
+    else safeStorageRemove('local', API_KEY_STORAGE);
     updateSyncBadges();
     alert(`連線測試失敗：${e.message}\n請確認 Apps Script 已部署為「網頁應用程式」且「誰可以存取」已設為「任何人」。`);
   }
@@ -567,7 +649,10 @@ async function saveApiUrl() {
 function clearApiUrl() {
   if (!adminAuthenticated) return;
   safeStorageRemove('local', API_URL_KEY);
+  safeStorageRemove('local', API_KEY_STORAGE);
   document.getElementById('admin-api-url').value = '';
+  const keyInput = document.getElementById('admin-api-key');
+  if (keyInput) keyInput.value = '';
   updateSyncBadges();
   refreshAdminAccounts();
   alert('已切回本機儲存模式。');
@@ -706,8 +791,10 @@ async function copyTextToClipboard(text) {
 
 function openLineWithText(text) {
   const lineUrl = `https://line.me/R/share?text=${encodeURIComponent(text)}`;
-  const win = window.open(lineUrl, '_blank', 'noopener,noreferrer');
-  if (!win) {
+  try {
+    const win = window.open(lineUrl, '_blank', 'noopener,noreferrer');
+    if (!win || win.closed) window.location.href = lineUrl;
+  } catch (e) {
     window.location.href = lineUrl;
   }
 }
@@ -868,7 +955,7 @@ function populateAdminOrderCustomerFilter() {
   ]);
   select.innerHTML = `<option value="ALL">全部客戶（${names.size} 家）</option>` +
     [...names].sort((a, b) => a.localeCompare(b, 'zh-Hant')).map(n =>
-      `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`
+      `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`
     ).join('');
   if ([...names].includes(prevVal)) {
     select.value = prevVal;
@@ -927,34 +1014,37 @@ function renderAdminAllOrders() {
     return;
   }
 
-  listEl.innerHTML = filtered.map(o => `
-    <div class="card stack" style="border:1px solid #e5e7eb;">
+  listEl.innerHTML = '';
+  filtered.forEach(o => {
+    const card = document.createElement('div');
+    card.className = 'card stack';
+    card.style.border = '1px solid #e5e7eb';
+    const itemsHtml = (o.items || []).map(i => `
+      <div class="row-between" style="padding:2px 0;">
+        <span>[${escapeHtml(i.code)}] ${escapeHtml(i.name)} <span style="color:#9ca3af;">(${escapeHtml(CAT_NAMES[i.cat] || '')})</span></span>
+        <strong style="color:#14532d;">${Number(i.qty) || 0} 瓶</strong>
+      </div>
+    `).join('');
+    card.innerHTML = `
       <div class="row-between" style="flex-wrap:wrap; padding-bottom:6px; border-bottom:1px solid #f3f4f6;">
         <div>
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span class="badge-blue">${o.customer || '未命名客戶'}</span>
-            <strong style="font-size:13px;">${o.id}</strong>
-            <span class="badge-green">${o.status || '已建立訂單'}</span>
+            <span class="badge-blue">${escapeHtml(o.customer || '未命名客戶')}</span>
+            <strong style="font-size:13px;">${escapeHtml(o.id)}</strong>
+            <span class="badge-green">${escapeHtml(o.status || '已建立訂單')}</span>
           </div>
-          <div style="font-size:11px; color:#6b7280; margin-top:3px;">時間：${o.date || ''}${o.note ? ` ｜ 備註：${o.note}` : ''}</div>
+          <div style="font-size:11px; color:#6b7280; margin-top:3px;">時間：${escapeHtml(o.date || '')}${o.note ? ` ｜ 備註：${escapeHtml(o.note)}` : ''}</div>
         </div>
-        <strong style="font-size:13px; color:#166534;">${(o.items || []).length} 項 / ${o.totalBottles || 0} 瓶</strong>
+        <strong style="font-size:13px; color:#166534;">${(o.items || []).length} 項 / ${Number(o.totalBottles) || 0} 瓶</strong>
       </div>
-
-      <div style="font-size:12px; color:#374151; max-height:140px; overflow-y:auto;">
-        ${(o.items || []).map(i => `
-          <div class="row-between" style="padding:2px 0;">
-            <span>[${i.code}] ${i.name} <span style="color:#9ca3af;">(${CAT_NAMES[i.cat] || ''})</span></span>
-            <strong style="color:#14532d;">${i.qty} 瓶</strong>
-          </div>
-        `).join('')}
-      </div>
-
+      <div style="font-size:12px; color:#374151; max-height:140px; overflow-y:auto;">${itemsHtml}</div>
       <div style="padding-top:6px; border-top:1px solid #f3f4f6; display:flex; justify-content:flex-end; gap:6px;">
-        <button type="button" onclick="copyAdminOrderText('${String(o.id).replace(/'/g, "\'")}')" class="btn btn-gray btn-sm">📋 複製訂單文字</button>
+        <button type="button" class="btn btn-gray btn-sm admin-copy-order-btn">📋 複製訂單文字</button>
       </div>
-    </div>
-  `).join('');
+    `;
+    card.querySelector('.admin-copy-order-btn').addEventListener('click', () => copyAdminOrderText(o.id));
+    listEl.appendChild(card);
+  });
 }
 
 async function copyAdminOrderText(orderId) {
@@ -1039,8 +1129,7 @@ async function verifyAdminPass() {
     }
   }
   const matchesExpected = inputHash === expectedHash;
-  const matchesLocalDefault = input === 'admin1234' && inputHash === localHash;
-  if (!matchesExpected && !matchesLocalDefault) {
+  if (!matchesExpected) {
     errEl.textContent = '管理者密碼不正確（預設密碼為 admin1234）。';
     errEl.classList.remove('hidden');
     return;
@@ -1051,6 +1140,8 @@ async function verifyAdminPass() {
   document.getElementById('admin-manage-panel').classList.remove('hidden');
   switchAdminTab('accounts');
   document.getElementById('admin-api-url').value = getApiUrl();
+  const keyEl = document.getElementById('admin-api-key');
+  if (keyEl) keyEl.value = getApiKey();
   document.getElementById('admin-line-target-hint').value = await loadCompanyLineHintFromSource();
   await loadSafetyStockFromSource();
   syncStockAdminInputs();
@@ -1298,26 +1389,31 @@ function renderAdminAccountList() {
     return;
   }
 
-  listEl.innerHTML = entries.map(acc => {
+  listEl.innerHTML = '';
+  entries.forEach(acc => {
     const isActive = acc.active !== false;
-    const escapedCode = acc.code.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    return `
-      <div class="row-between" style="padding:10px 12px; border-bottom:1px solid #f3f4f6; font-size:12px; gap:8px; flex-wrap:wrap;">
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span class="badge-blue">編號：${acc.code}</span>
-          <strong style="font-size:14px;">${acc.name}</strong>
-          <span style="padding:2px 8px; border-radius:999px; font-weight:700; ${isActive ? 'background:#dcfce7; color:#166534;' : 'background:#e5e7eb; color:#4b5563;'}">
-            ${isActive ? '已啟用' : '已停用'}
-          </span>
-        </div>
-        <div style="display:flex; align-items:center; gap:6px;">
-          <button type="button" onclick="prefillAdminEdit('${escapedCode}')" class="btn btn-gray btn-sm">編輯/重設密碼</button>
-          <button type="button" onclick="toggleCustomerActive('${escapedCode}')" class="btn btn-amber btn-sm">${isActive ? '停用' : '啟用'}</button>
-          <button type="button" onclick="deleteCustomerAccount('${escapedCode}')" class="btn btn-red btn-sm">刪除</button>
-        </div>
+    const row = document.createElement('div');
+    row.className = 'row-between';
+    row.style.cssText = 'padding:10px 12px; border-bottom:1px solid #f3f4f6; font-size:12px; gap:8px; flex-wrap:wrap;';
+    row.innerHTML = `
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="badge-blue">編號：${escapeHtml(acc.code)}</span>
+        <strong style="font-size:14px;">${escapeHtml(acc.name)}</strong>
+        <span style="padding:2px 8px; border-radius:999px; font-weight:700; ${isActive ? 'background:#dcfce7; color:#166534;' : 'background:#e5e7eb; color:#4b5563;'}">
+          ${isActive ? '已啟用' : '已停用'}
+        </span>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button type="button" class="btn btn-gray btn-sm btn-edit">編輯/重設密碼</button>
+        <button type="button" class="btn btn-amber btn-sm btn-toggle">${isActive ? '停用' : '啟用'}</button>
+        <button type="button" class="btn btn-red btn-sm btn-del">刪除</button>
       </div>
     `;
-  }).join('');
+    row.querySelector('.btn-edit').addEventListener('click', () => prefillAdminEdit(acc.code));
+    row.querySelector('.btn-toggle').addEventListener('click', () => toggleCustomerActive(acc.code));
+    row.querySelector('.btn-del').addEventListener('click', () => deleteCustomerAccount(acc.code));
+    listEl.appendChild(row);
+  });
 }
 
 function prefillAdminEdit(code) {
@@ -1400,22 +1496,24 @@ function logout() {
 async function reloadOrdersFromSource() {
   if (!currentUser) return;
   const acc = findAccountByCode(currentUser);
-  const displayLabel = getCustomerDisplayLabel(currentUser);
+  const canonicalCode = acc ? acc.code : currentUser;
+  const displayLabel = getCustomerDisplayLabel(canonicalCode);
   if (isCloudMode()) {
     try {
-      const res = await apiGet('getOrders', { customer: displayLabel });
+      const res = await apiGet('getOrders', { customerCode: canonicalCode, customer: displayLabel });
       let list = Array.isArray(res.orders) ? res.orders : [];
       if (list.length === 0 && acc && acc.name) {
         const resByName = await apiGet('getOrders', { customer: acc.name });
         if (Array.isArray(resByName.orders)) list = resByName.orders;
       }
-      orders = list;
+      // Filter strictly to current customerCode when available to prevent cross-account leakage
+      orders = list.filter(o => !o.customerCode || String(o.customerCode).toLowerCase() === String(canonicalCode).toLowerCase());
     } catch (e) {
       alert(`同步歷史訂單失敗：${e.message}`);
     }
   } else {
     try {
-      let localList = JSON.parse(safeStorageGet('local', getUserStorageKey(currentUser, 'orders')) || '[]');
+      let localList = JSON.parse(safeStorageGet('local', getUserStorageKey(canonicalCode, 'orders')) || '[]');
       if ((!Array.isArray(localList) || localList.length === 0) && acc && acc.name) {
         localList = JSON.parse(safeStorageGet('local', getUserStorageKey(acc.name, 'orders')) || '[]');
       }
@@ -1633,23 +1731,35 @@ function updateCartUI() {
   submitBox.classList.remove('hidden');
 }
 
+function generateOrderId(now) {
+  const ymd = now.toISOString().slice(0, 10).replace(/-/g, '');
+  const hms = now.toTimeString().slice(0, 8).replace(/:/g, '');
+  const rand = (crypto && crypto.getRandomValues)
+    ? Array.from(crypto.getRandomValues(new Uint8Array(2))).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase()
+    : String(Math.floor(1000 + Math.random() * 9000));
+  return `ORD-${ymd}-${hms}-${rand}`;
+}
+
 async function submitOrderToHistory() {
-  if (!currentUser) return;
+  if (!currentUser || isSubmittingOrder) return;
   const details = getCartDetails();
   if (details.length === 0) return;
 
+  isSubmittingOrder = true;
   const btn = document.getElementById('submit-order-btn');
   btn.disabled = true;
   btn.textContent = '建立訂貨單中...';
 
   const now = new Date();
-  const orderId = 'ORD-' + now.toISOString().slice(0,10).replace(/-/g,'') + '-' + String(Math.floor(100 + Math.random()*900));
-  const customerLabel = getCustomerDisplayLabel(currentUser);
+  const acc = findAccountByCode(currentUser);
+  const canonicalCode = acc ? acc.code : currentUser;
+  const orderId = generateOrderId(now);
+  const customerLabel = getCustomerDisplayLabel(canonicalCode);
   const orderObj = {
     id: orderId,
     date: now.toLocaleString('zh-TW', { hour12: false }),
     customer: customerLabel,
-    customerCode: currentUser,
+    customerCode: canonicalCode,
     note: document.getElementById('order-note').value.trim(),
     items: details.map(i => ({ code: i.code, name: i.name, cat: i.cat, qty: i.qty })),
     totalBottles: details.reduce((s, i) => s + i.qty, 0),
@@ -1658,17 +1768,19 @@ async function submitOrderToHistory() {
 
   try {
     if (isCloudMode()) {
-      await apiPost({ action: 'createOrder', order: orderObj });
+      const resp = await apiPost({ action: 'createOrder', order: orderObj }, 1);
+      const confirmedId = (resp && (resp.orderId || (resp.order && resp.order.id))) || orderId;
+      orderObj.id = confirmedId;
+      await reloadOrdersFromSource();
+      if (!orders.some(o => o.id === confirmedId)) {
+        orders.unshift(orderObj);
+      }
     } else {
-      const next = [orderObj, ...orders];
-      orders = next;
+      orders = [orderObj, ...orders];
       saveOrdersLocal();
     }
-    if (isCloudMode()) {
-      orders.unshift(orderObj);
-    }
     renderHistory();
-    latestSubmittedOrderId = orderId;
+    latestSubmittedOrderId = orderObj.id;
 
     const msgText = formatOrderMessage({
       orderId: orderObj.id,
@@ -1688,8 +1800,9 @@ async function submitOrderToHistory() {
     renderCatalog();
     updateCartUI();
   } catch (e) {
-    alert(`建立訂單失敗：${e.message}`);
+    alert(`建立訂單失敗（購物車已保留，請確認網路後重試）：${e.message}`);
   } finally {
+    isSubmittingOrder = false;
     btn.disabled = false;
     btn.textContent = '建立訂貨單並存入我的紀錄';
   }
@@ -1702,35 +1815,39 @@ function renderHistory() {
     return;
   }
 
-  container.innerHTML = orders.map(o => `
-    <div class="card stack">
+  container.innerHTML = '';
+  orders.forEach(o => {
+    const card = document.createElement('div');
+    card.className = 'card stack';
+    const itemsHtml = (o.items || []).map(i => `
+      <div class="row-between" style="padding:3px 0;">
+        <span>[${escapeHtml(i.code)}] ${escapeHtml(i.name)} <span style="color:#9ca3af;">(${escapeHtml(CAT_NAMES[i.cat] || '')})</span></span>
+        <strong style="color:#14532d;">${Number(i.qty) || 0} 瓶</strong>
+      </div>
+    `).join('');
+    card.innerHTML = `
       <div class="row-between" style="flex-wrap:wrap; padding-bottom:8px; border-bottom:1px solid #f3f4f6;">
         <div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <strong>${o.id}</strong>
-            <span class="badge-green">${o.status || '已建立訂單'}</span>
+            <strong>${escapeHtml(o.id)}</strong>
+            <span class="badge-green">${escapeHtml(o.status || '已建立訂單')}</span>
           </div>
-          <div style="font-size:12px; color:#9ca3af; margin-top:2px;">客戶：${o.customer} ｜ ${o.date}${o.note ? ` ｜ 備註：${o.note}` : ''}</div>
+          <div style="font-size:12px; color:#9ca3af; margin-top:2px;">客戶：${escapeHtml(o.customer)} ｜ ${escapeHtml(o.date)}${o.note ? ` ｜ 備註：${escapeHtml(o.note)}` : ''}</div>
         </div>
-        <strong style="font-size:14px; color:#166534;">${o.items.length} 項 / ${o.totalBottles} 瓶</strong>
+        <strong style="font-size:14px; color:#166534;">${(o.items || []).length} 項 / ${Number(o.totalBottles) || 0} 瓶</strong>
       </div>
-
-      <div style="font-size:12px; color:#374151; max-height:160px; overflow-y:auto;">
-        ${o.items.map(i => `
-          <div class="row-between" style="padding:3px 0;">
-            <span>[${i.code}] ${i.name} <span style="color:#9ca3af;">(${CAT_NAMES[i.cat] || ''})</span></span>
-            <strong style="color:#14532d;">${i.qty} 瓶</strong>
-          </div>
-        `).join('')}
-      </div>
-
+      <div style="font-size:12px; color:#374151; max-height:160px; overflow-y:auto;">${itemsHtml}</div>
       <div style="padding-top:8px; border-top:1px solid #f3f4f6; display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end;">
-        <button type="button" onclick="copyOrderTextById('${o.id}')" class="btn btn-gray btn-sm">📋 複製文字</button>
-        <button type="button" onclick="sendOrderToLineById('${o.id}')" class="btn btn-line btn-sm">💬 傳送至 LINE</button>
-        <button type="button" onclick="reorder('${o.id}')" class="btn btn-green btn-sm">一鍵再訂一次</button>
+        <button type="button" class="btn btn-gray btn-sm btn-copy">📋 複製文字</button>
+        <button type="button" class="btn btn-line btn-sm btn-line-send">💬 傳送至 LINE</button>
+        <button type="button" class="btn btn-green btn-sm btn-reorder">一鍵再訂一次</button>
       </div>
-    </div>
-  `).join('');
+    `;
+    card.querySelector('.btn-copy').addEventListener('click', () => copyOrderTextById(o.id));
+    card.querySelector('.btn-line-send').addEventListener('click', () => sendOrderToLineById(o.id));
+    card.querySelector('.btn-reorder').addEventListener('click', () => reorder(o.id));
+    container.appendChild(card);
+  });
 }
 
 function reorder(id) {
@@ -1801,7 +1918,7 @@ async function loadSafetyStockFromSource() {
   if (isCloudMode()) {
     try {
       const res = await apiGet('getSafetyStock');
-      if (res && Array.isArray(res.codes) && res.codes.length > 0) {
+      if (res && Array.isArray(res.codes)) {
         codes = normalizeStockCodes(res.codes);
         safeStorageSet('local', STOCK_KEY, JSON.stringify(codes));
       }
