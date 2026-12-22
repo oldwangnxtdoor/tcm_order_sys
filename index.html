@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ver.20270101</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; padding: 0 0 90px 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: #f4f6f5; color: #1f2937; }
@@ -376,8 +375,8 @@
           </div>
           <pre id="latest-order-text-preview" class="preview-box"></pre>
           <div class="grid-2">
-            <button type="button" onclick="exportOrderExcelById(latestSubmittedOrderId)" class="btn btn-dark btn-sm">📥 匯出訂購單 Excel (.xlsx)</button>
-            <button type="button" onclick="sendOrderExcelToLineById(latestSubmittedOrderId)" class="btn btn-line btn-sm">💬 匯出 Excel 並傳送</button>
+            <button type="button" onclick="copyOrderTextById(latestSubmittedOrderId)" class="btn btn-dark btn-sm">📋 複製訂購單文字</button>
+            <button type="button" onclick="sendOrderToLineById(latestSubmittedOrderId)" class="btn btn-line btn-sm">💬 傳送訂購單至 LINE</button>
           </div>
         </div>
       </section>
@@ -413,7 +412,7 @@
 
 <script>
 // 若您已部署 Google Apps Script，也可直接將網址填寫在下方引號中（所有開啟此檔案的裝置都會自動連線）
-const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxB4Cl38d_rVd4GL-JL_sjXjvIF7pvLSyIHE0NNxhGFp_xdgdI8woxgvadJZBTha_Hdrw/exec';
+const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbwBTSvtqanl6OiZk042gBmj04nlJddkS46z6F_HAco8nmbhnOI3brVxw099cUqXImwg/exec';
 
 const memoryStore = {};
 let localStorageAvailable = true;
@@ -753,12 +752,35 @@ function getUserStorageKey(customerName, suffix) {
   return `tcm_${encodeURIComponent(customerName)}_${suffix}_20270101`;
 }
 
+function formatDateNumeric(dateInput) {
+  if (dateInput instanceof Date && !isNaN(dateInput)) {
+    const y = dateInput.getFullYear();
+    const m = String(dateInput.getMonth() + 1).padStart(2, '0');
+    const d = String(dateInput.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  const s = String(dateInput || '').trim();
+  if (!s) {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+  const isoMatch = s.match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+  if (isoMatch) {
+    return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+  }
+  const parsed = new Date(s);
+  if (!isNaN(parsed)) {
+    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+  }
+  return s.split(' ')[0];
+}
+
 function formatOrderMessage({ orderId, date, customer, note, items, totalBottles }) {
+  const numericDate = formatDateNumeric(date);
   const lines = [
     '【仙豐科學中藥訂貨單】',
-    orderId ? `單號：${orderId}` : '狀態：待建立訂貨單',
     `客戶：${customer || ''}`,
-    `時間：${date || new Date().toLocaleString('zh-TW', { hour12: false })}`
+    `日期：${numericDate}`
   ];
   if (note) lines.push(`備註：${note}`);
   lines.push('--------------------');
@@ -1721,7 +1743,7 @@ function updateCartUI() {
       </div>
       <div class="qty-box">
         <button type="button" onclick="changeQty('${item.code}', -1)" class="qty-btn btn-gray" style="width:26px; height:26px; font-size:14px;">－</button>
-        <span style="width:28px; text-align:center; font-weight:700; font-size:14px; color:#166534;">${item.qty}</span>
+        <input type="number" min="0" value="${item.qty}" onchange="setQty('${item.code}', this.value)" class="qty-input" style="width:52px; height:28px; padding:2px 4px; color:#166534;" aria-label="${item.name} 數量" />
         <button type="button" onclick="changeQty('${item.code}', 1)" class="qty-btn btn-green" style="width:26px; height:26px; font-size:14px;">＋</button>
       </div>
     </div>
@@ -1739,85 +1761,6 @@ function generateOrderId(now) {
     ? Array.from(crypto.getRandomValues(new Uint8Array(2))).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase()
     : String(Math.floor(1000 + Math.random() * 9000));
   return `ORD-${ymd}-${hms}-${rand}`;
-}
-
-function buildOrderExcelWorkbook(orderObj) {
-  const numericDate = formatDateNumeric(orderObj.date);
-  const rows = [
-    ['仙豐科學中藥訂貨單'],
-    ['單號', orderObj.id || ''],
-    ['客戶', orderObj.customer || ''],
-    ['日期', numericDate],
-    ['備註', orderObj.note || ''],
-    [],
-    ['項次', '品號', '品名', '劑型分類', '數量(瓶)']
-  ];
-  (orderObj.items || []).forEach((item, idx) => {
-    rows.push([
-      idx + 1,
-      item.code || '',
-      item.name || '',
-      CAT_NAMES[item.cat] || '',
-      Number(item.qty) || 0
-    ]);
-  });
-  rows.push([]);
-  rows.push(['合計', `${(orderObj.items || []).length} 項`, '', '', Number(orderObj.totalBottles) || 0]);
-
-  const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols'] = [{ wch: 8 }, { wch: 14 }, { wch: 24 }, { wch: 16 }, { wch: 12 }];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, '訂貨單');
-  return wb;
-}
-
-function getOrderExcelFilename(orderObj) {
-  const numericDate = formatDateNumeric(orderObj.date);
-  const safeCustomer = String(orderObj.customer || '客戶').replace(/[\\/:*?"<>|]/g, '_');
-  const safeId = String(orderObj.id || 'order').replace(/[\\/:*?"<>|]/g, '_');
-  return `訂貨單_${safeCustomer}_${numericDate}_${safeId}.xlsx`;
-}
-
-function exportOrderExcelById(orderId) {
-  const o = orders.find(x => x.id === orderId);
-  if (!o) return;
-  if (typeof XLSX === 'undefined') {
-    alert('Excel 匯出套件尚未載入，請確認網路連線後重試。');
-    return;
-  }
-  const wb = buildOrderExcelWorkbook(o);
-  const filename = getOrderExcelFilename(o);
-  XLSX.writeFile(wb, filename);
-}
-
-async function sendOrderExcelToLineById(orderId) {
-  const o = orders.find(x => x.id === orderId);
-  if (!o) return;
-  if (typeof XLSX === 'undefined') {
-    alert('Excel 匯出套件尚未載入，請確認網路連線後重試。');
-    return;
-  }
-  const wb = buildOrderExcelWorkbook(o);
-  const filename = getOrderExcelFilename(o);
-  const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-  const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  const file = new File([blob], filename, { type: blob.type });
-
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({
-        files: [file],
-        title: `仙豐科學中藥訂貨單 ${o.id}`,
-        text: `客戶：${o.customer}，日期：${formatDateNumeric(o.date)}，共 ${(o.items || []).length} 項 / ${o.totalBottles} 瓶`
-      });
-      return;
-    } catch (e) {
-      if (e && e.name === 'AbortError') return;
-    }
-  }
-  // 無法直接透過系統分享檔案時（例如桌機瀏覽器），改為自動下載 Excel 檔並提示使用者傳送
-  XLSX.writeFile(wb, filename);
-  alert(`已匯出 Excel 檔「${filename}」。\n請將下載的 Excel 檔拖曳或夾帶至 LINE 傳送。`);
 }
 
 async function submitOrderToHistory() {
@@ -1871,9 +1814,8 @@ async function submitOrderToHistory() {
       totalBottles: orderObj.totalBottles
     });
     document.getElementById('latest-order-title').textContent = `單號 ${orderObj.id}（共 ${orderObj.items.length} 項 / ${orderObj.totalBottles} 瓶）`;
-    document.getElementById('latest-order-text-preview').textContent = `已成立訂單，並自動匯出 Excel 檔：${getOrderExcelFilename(orderObj)}\n您亦可點擊下方按鈕重新匯出或透過 LINE 傳送檔案。`;
+    document.getElementById('latest-order-text-preview').textContent = msgText;
     document.getElementById('latest-order-share-card').classList.remove('hidden');
-    exportOrderExcelById(orderObj.id);
 
     cart = {};
     saveCart();
@@ -1913,7 +1855,7 @@ function renderHistory() {
             <strong>${escapeHtml(o.id)}</strong>
             <span class="badge-green">${escapeHtml(o.status || '已建立訂單')}</span>
           </div>
-          <div style="font-size:12px; color:#9ca3af; margin-top:2px;">客戶：${escapeHtml(o.customer)} ｜ ${escapeHtml(o.date)}${o.note ? ` ｜ 備註：${escapeHtml(o.note)}` : ''}</div>
+          <div style="font-size:12px; color:#9ca3af; margin-top:2px;">客戶：${escapeHtml(o.customer)} ｜ 日期：${escapeHtml(formatDateNumeric(o.date))}${o.note ? ` ｜ 備註：${escapeHtml(o.note)}` : ''}</div>
         </div>
         <strong style="font-size:14px; color:#166534;">${(o.items || []).length} 項 / ${Number(o.totalBottles) || 0} 瓶</strong>
       </div>
